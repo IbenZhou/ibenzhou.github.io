@@ -7,7 +7,7 @@
 <meta name="description" content="按难度分类的 9618 Paper 2 伪代码真题练习,写完直接判分。">
 <!-- Cloudflare caches css/js for 4 hours: bump ?v= on these links and on the
      module imports they reach whenever you deploy. -->
-<link rel="stylesheet" href="practice.css?v=20261202b">
+<link rel="stylesheet" href="practice.css?v=20261202c">
 </head>
 <body>
 <header class="bar">
@@ -22,7 +22,6 @@
     <option value="2">★★ 进阶</option>
     <option value="3">★★★ 综合</option>
   </select>
-  <button id="wrong" title="只显示做错的题">错题本</button>
   <div class="font-group" role="group" aria-label="代码字体大小">
     <button id="font-out" title="缩小（Ctrl/Cmd + 滚轮向下）" aria-label="缩小代码字体">A−</button>
     <span id="font-px" class="font-px" aria-live="off">14px</span>
@@ -35,6 +34,10 @@
 
 <main class="split" id="split">
   <aside class="list-pane" id="task-list-pane">
+    <div class="scope" role="tablist" aria-label="题目范围">
+      <button id="tab-all" class="tab" role="tab" aria-selected="true">全部题目</button>
+      <button id="tab-wrong" class="tab" role="tab" aria-selected="false">错题本<span id="wrong-count" class="badge" hidden></span></button>
+    </div>
     <p id="list-hint" class="list-hint" hidden></p>
     <ul id="task-list"></ul>
     <p id="list-note" class="list-note" hidden></p>
@@ -83,6 +86,6 @@
 </main>
 
 <script src="../vendor/monaco/vs/loader.js"></script>
-<script type="module" src="practice.js?v=20261202b"></script>
+<script type="module" src="practice.js?v=20261202c"></script>
 </body>
 </html>

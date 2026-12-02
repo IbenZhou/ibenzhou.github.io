@@ -168,14 +168,33 @@ button.active { background: var(--accent); border-color: var(--accent); color: #
 .cases .fail { color: var(--err); font-weight: 600; }
 .cases .note { color: var(--fg-dim); font-size: 12px; }
 
-.bar #wrong.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-[data-theme="dark"] .bar #wrong.active { color: #17120f; }
+/* Two views of the same list: exactly one tab is active, so there is no
+   "neither" state to get lost in. */
+.scope {
+  display: flex; gap: 4px; padding: 8px 8px 2px;
+}
+.scope .tab {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 5px 8px; font-size: 13px; color: var(--fg-dim);
+  background: transparent; border-color: transparent;
+}
+.scope .tab:hover:not(.active) { color: var(--fg); background: var(--bg-raised); border-color: var(--line); }
+.scope .tab.active {
+  background: var(--bg-raised); border-color: var(--line); color: var(--fg);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.scope .badge {
+  min-width: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: #fff;
+  font-family: var(--mono); font-size: 11px; line-height: 17px; text-align: center;
+}
+[data-theme="dark"] .scope .badge { color: #17120f; }
+
 .list-note { margin: 10px 14px; color: var(--fg-dim); font-size: 13px; line-height: 1.6; }
 .list-hint {
   margin: 8px 12px 2px; padding: 5px 8px; border-radius: 5px;
   background: var(--accent-soft); color: var(--fg-dim); font-size: 12px; line-height: 1.5;
 }
-#task-list .wrong-count { color: var(--err); font-size: 11px; }
 
 /* A mistake stays in the notebook after it is fixed, so the two states have to
    look different: an open one still wants work, a corrected one is a record. */
@@ -183,14 +202,11 @@ button.active { background: var(--accent); border-color: var(--accent); color: #
 #task-list li.mistake .no { color: var(--err); font-weight: 700; }
 #task-list li.mistake.corrected { border-left-color: var(--ok); }
 #task-list li.mistake.corrected .no { color: var(--ok); font-weight: 400; }
+/* Only rendered while the notebook is open, so it can just be visible. */
 #task-list .forget {
   flex: 0 0 auto; border: none; background: transparent; color: var(--fg-dim);
-  padding: 0 3px; font-size: 12px; line-height: 1; border-radius: 4px; cursor: pointer;
-  opacity: 0;
+  padding: 0 4px; font-size: 13px; line-height: 1; border-radius: 4px; cursor: pointer;
 }
-#task-list li:hover .forget, #task-list li:focus-within .forget, #task-list li.notebook .forget { opacity: 1; }
-/* Touch screens never hover, so the delete control has to stay visible there. */
-@media (hover: none) { #task-list .forget { opacity: 1; } }
 #task-list .forget:hover { color: var(--err); background: var(--accent-soft); }
 
 @media (max-width: 820px) {

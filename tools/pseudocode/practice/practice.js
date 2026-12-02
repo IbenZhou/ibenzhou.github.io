@@ -9,7 +9,8 @@ import { renderReferenceInto } from "../js/reference-view.js?v=20261202a";
 const el = (id) => document.getElementById(id);
 const dom = {
   list: el("task-list"), count: el("count"), progress: el("progress"), difficulty: el("difficulty"),
-  wrong: el("wrong"), listNote: el("list-note"), listHint: el("list-hint"),
+  listNote: el("list-note"), listHint: el("list-hint"),
+  tabAll: el("tab-all"), tabWrong: el("tab-wrong"), wrongCount: el("wrong-count"),
   theme: el("theme"), empty: el("empty"), task: el("task"), title: el("task-title"), meta: el("task-meta"),
   requirement: el("task-requirement"), prompt: el("task-prompt"), answer: el("task-answer"),
   taskFiles: el("task-files"),
@@ -345,11 +346,17 @@ function renderList() {
   dom.count.textContent = `${tasks.length} / ${TASKS.length} 题`;
   const mistakes = wrongCount();
   const open = Object.values(state.wrong).filter((entry) => !entry.resolved).length;
-  dom.wrong.textContent = mistakes ? `错题本 ${mistakes}` : "错题本";
-  dom.wrong.title = mistakes
-    ? `共 ${mistakes} 道错题${open ? `,其中 ${open} 道还没做对` : ",都已做对"};做对的不会自动移出,点题目右侧 ✕ 自己删`
-    : "只显示做错的题";
-  dom.wrong.classList.toggle("active", state.wrongOnly);
+  // The scope is a tab pair, not a toggle: "全部题目" and "错题本" are two views of
+  // the same list, so one of them is always on and there is no hidden third state.
+  dom.tabAll.classList.toggle("active", !state.wrongOnly);
+  dom.tabWrong.classList.toggle("active", state.wrongOnly);
+  dom.tabAll.setAttribute("aria-selected", String(!state.wrongOnly));
+  dom.tabWrong.setAttribute("aria-selected", String(state.wrongOnly));
+  dom.wrongCount.hidden = mistakes === 0;
+  dom.wrongCount.textContent = String(mistakes);
+  dom.tabWrong.title = mistakes
+    ? `共 ${mistakes} 道错题${open ? `,其中 ${open} 道还没做对` : ",都已做对"}`
+    : "错题本还是空的";
   dom.listNote.hidden = !(state.wrongOnly && tasks.length === 0);
   dom.listNote.textContent = state.wrongOnly && tasks.length === 0
     ? "错题本是空的。第一次提交做错就会收进来,做对之后会留在这里,由你自己删。"
@@ -382,11 +389,10 @@ function renderList() {
     marks.textContent = `${task.marks} marks`;
     right.append(star, marks);
     row.append(no, name, right);
-    if (wrong !== "none") {
-      // Removing an entry is the student's call, so the control lives on the row
-      // itself. It stays visible in the notebook view and appears on hover in the
-      // full list, where it would otherwise add noise to every corrected row.
-      item.classList.toggle("notebook", state.wrongOnly);
+    if (wrong !== "none" && state.wrongOnly) {
+      // Removing an entry is a notebook operation, so the control only exists
+      // while the notebook is open. Showing it in the full list made every
+      // mistaken row look like it had a stray close button.
       const forget = document.createElement("button");
       forget.className = "forget";
       forget.title = "从错题本移除";
@@ -575,8 +581,14 @@ function boot() {
     try { localStorage.setItem(STORE.draft(state.current.id), model.getValue()); } catch { /* private mode */ }
   });
 
-  dom.wrong.addEventListener("click", () => {
-    state.wrongOnly = !state.wrongOnly;
+  dom.tabAll.addEventListener("click", () => {
+    if (!state.wrongOnly) return;
+    state.wrongOnly = false;
+    renderList();
+  });
+  dom.tabWrong.addEventListener("click", () => {
+    if (state.wrongOnly) return;
+    state.wrongOnly = true;
     renderList();
   });
   dom.difficulty.addEventListener("change", () => {
