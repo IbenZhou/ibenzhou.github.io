@@ -171,7 +171,27 @@ button.active { background: var(--accent); border-color: var(--accent); color: #
 .bar #wrong.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 [data-theme="dark"] .bar #wrong.active { color: #17120f; }
 .list-note { margin: 10px 14px; color: var(--fg-dim); font-size: 13px; line-height: 1.6; }
+.list-hint {
+  margin: 8px 12px 2px; padding: 5px 8px; border-radius: 5px;
+  background: var(--accent-soft); color: var(--fg-dim); font-size: 12px; line-height: 1.5;
+}
 #task-list .wrong-count { color: var(--err); font-size: 11px; }
+
+/* A mistake stays in the notebook after it is fixed, so the two states have to
+   look different: an open one still wants work, a corrected one is a record. */
+#task-list li.mistake { border-left: 3px solid var(--err); }
+#task-list li.mistake .no { color: var(--err); font-weight: 700; }
+#task-list li.mistake.corrected { border-left-color: var(--ok); }
+#task-list li.mistake.corrected .no { color: var(--ok); font-weight: 400; }
+#task-list .forget {
+  flex: 0 0 auto; border: none; background: transparent; color: var(--fg-dim);
+  padding: 0 3px; font-size: 12px; line-height: 1; border-radius: 4px; cursor: pointer;
+  opacity: 0;
+}
+#task-list li:hover .forget, #task-list li:focus-within .forget, #task-list li.notebook .forget { opacity: 1; }
+/* Touch screens never hover, so the delete control has to stay visible there. */
+@media (hover: none) { #task-list .forget { opacity: 1; } }
+#task-list .forget:hover { color: var(--err); background: var(--accent-soft); }
 
 @media (max-width: 820px) {
   .split { grid-template-columns: 1fr; grid-template-rows: 190px minmax(0, 1fr); }

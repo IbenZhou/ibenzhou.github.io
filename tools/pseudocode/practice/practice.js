@@ -9,7 +9,7 @@ import { renderReferenceInto } from "../js/reference-view.js?v=20261202a";
 const el = (id) => document.getElementById(id);
 const dom = {
   list: el("task-list"), count: el("count"), progress: el("progress"), difficulty: el("difficulty"),
-  wrong: el("wrong"), listNote: el("list-note"),
+  wrong: el("wrong"), listNote: el("list-note"), listHint: el("list-hint"),
   theme: el("theme"), empty: el("empty"), task: el("task"), title: el("task-title"), meta: el("task-meta"),
   requirement: el("task-requirement"), prompt: el("task-prompt"), answer: el("task-answer"),
   taskFiles: el("task-files"),
@@ -47,16 +47,37 @@ function saveWrong() {
 }
 function recordWrong(id) {
   const previous = state.wrong[id];
-  state.wrong[id] = { attempts: (previous ? previous.attempts : 0) + 1, last: Date.now() };
+  state.wrong[id] = {
+    attempts: (previous ? previous.attempts : 0) + 1,
+    last: Date.now(),
+    // Once a question has been answered correctly its tick is sticky: a later
+    // experimental submission is not the same thing as never having solved it.
+    resolved: previous ? previous.resolved === true : false,
+  };
   saveWrong();
 }
-function clearWrong(id) {
+// Passing keeps the entry: a mistake worth reviewing stays worth reviewing even
+// after it is fixed, so only the student removes it.
+function markCorrected(id) {
+  const entry = state.wrong[id];
+  if (entry === undefined || entry.resolved) return;
+  entry.resolved = true;
+  entry.fixedAt = Date.now();
+  saveWrong();
+}
+function forgetWrong(id) {
   if (state.wrong[id] === undefined) return;
   delete state.wrong[id];
   saveWrong();
+  renderList();
 }
 function wrongCount() {
   return Object.keys(state.wrong).length;
+}
+function wrongState(id) {
+  const entry = state.wrong[id];
+  if (entry === undefined) return "none";
+  return entry.resolved ? "corrected" : "open";
 }
 
 function readSolved() {
@@ -323,18 +344,26 @@ function renderList() {
   const tasks = visibleTasks();
   dom.count.textContent = `${tasks.length} / ${TASKS.length} 题`;
   const mistakes = wrongCount();
+  const open = Object.values(state.wrong).filter((entry) => !entry.resolved).length;
   dom.wrong.textContent = mistakes ? `错题本 ${mistakes}` : "错题本";
+  dom.wrong.title = mistakes
+    ? `共 ${mistakes} 道错题${open ? `,其中 ${open} 道还没做对` : ",都已做对"};做对的不会自动移出,点题目右侧 ✕ 自己删`
+    : "只显示做错的题";
   dom.wrong.classList.toggle("active", state.wrongOnly);
   dom.listNote.hidden = !(state.wrongOnly && tasks.length === 0);
   dom.listNote.textContent = state.wrongOnly && tasks.length === 0
-    ? "错题本是空的。做错的题会自动收进来,通过后自动移出。"
+    ? "错题本是空的。第一次提交做错就会收进来,做对之后会留在这里,由你自己删。"
     : "";
+  dom.listHint.hidden = !(state.wrongOnly && tasks.length > 0);
+  dom.listHint.textContent = "做对的题不会自动移出,点右侧 ✕ 自己删。";
   const solved = TASKS.filter((task) => state.solved[task.id]).length;
   if (dom.progress) dom.progress.textContent = `已通过 ${solved} / ${TASKS.length}`;
   for (const task of tasks) {
     const item = document.createElement("li");
     if (state.current && state.current.id === task.id) item.classList.add("active");
     if (state.solved[task.id]) item.classList.add("done");
+    const wrong = wrongState(task.id);
+    if (wrong !== "none") item.classList.add("mistake", wrong);
     const row = document.createElement("div");
     row.className = "row";
     const no = document.createElement("span");
@@ -353,6 +382,22 @@ function renderList() {
     marks.textContent = `${task.marks} marks`;
     right.append(star, marks);
     row.append(no, name, right);
+    if (wrong !== "none") {
+      // Removing an entry is the student's call, so the control lives on the row
+      // itself. It stays visible in the notebook view and appears on hover in the
+      // full list, where it would otherwise add noise to every corrected row.
+      item.classList.toggle("notebook", state.wrongOnly);
+      const forget = document.createElement("button");
+      forget.className = "forget";
+      forget.title = "从错题本移除";
+      forget.setAttribute("aria-label", `从错题本移除 ${task.title}`);
+      forget.textContent = "✕";
+      forget.addEventListener("click", (event) => {
+        event.stopPropagation();
+        forgetWrong(task.id);
+      });
+      row.append(forget);
+    }
     item.append(row);
     item.addEventListener("click", () => select(task.id));
     dom.list.appendChild(item);
@@ -425,6 +470,16 @@ function check() {
   if (!task) return;
   const code = model.getValue();
   const goldens = GOLDENS[task.id] || [];
+  // A blank editor is not an attempt: an accidental click should not fill the
+  // notebook with 195 entries. Anything the student actually wrote counts.
+  const attempted = code.trim().length > 0;
+  if (!attempted) {
+    dom.verdict.textContent = "编辑器还是空的,先写点代码再检查。";
+    dom.verdict.className = "verdict bad";
+    dom.cases.textContent = "";
+    lockAnswer();
+    return;
+  }
 
   const blocked = forbiddenHit(task, code);
   if (blocked) {
@@ -432,6 +487,8 @@ function check() {
     dom.verdict.className = "verdict bad";
     dom.cases.textContent = "";
     lockAnswer();
+    if (attempted) recordWrong(task.id);
+    renderList();
     return;
   }
 
@@ -441,6 +498,8 @@ function check() {
     dom.verdict.className = "verdict bad";
     dom.cases.textContent = "";
     lockAnswer();
+    if (attempted) recordWrong(task.id);
+    renderList();
     return;
   }
 
@@ -476,9 +535,12 @@ function check() {
   const all = passed === rows.length;
   if (all) dom.showAnswer.hidden = false;
   else lockAnswer();
-  if (all) clearWrong(task.id);
-  else recordWrong(task.id);
-  dom.verdict.textContent = all ? `全部通过（${rows.length} 组用例）` : `通过 ${passed} / ${rows.length} 组`;
+  if (all) markCorrected(task.id);
+  else if (attempted) recordWrong(task.id);
+  const kept = all && wrongState(task.id) !== "none";
+  dom.verdict.textContent = all
+    ? `全部通过（${rows.length} 组用例）${kept ? " · 保留在错题本" : ""}`
+    : `通过 ${passed} / ${rows.length} 组`;
   dom.verdict.className = `verdict ${all ? "ok" : "bad"}`;
   if (all) markSolved(task.id);
   renderList();
