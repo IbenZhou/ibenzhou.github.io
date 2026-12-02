@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>伪代码练习场 · 9618 Paper 2 · iben.fun</title>
 <meta name="description" content="按难度分类的 9618 Paper 2 伪代码真题练习,写完直接判分。">
-<link rel="stylesheet" href="practice.css">
+<!-- Cloudflare caches css/js for 4 hours: bump ?v= on these links and on the
+     module imports they reach whenever you deploy. -->
+<link rel="stylesheet" href="practice.css?v=20261202a">
 </head>
 <body>
 <header class="bar">
+  <button id="sidebar-toggle" class="icon" title="显示或隐藏题目列表" aria-label="显示或隐藏题目列表" aria-expanded="true" aria-controls="task-list-pane">☰</button>
   <a class="brand" href="../">iben.fun<span class="crumb"> / 器 / 伪代码练习场</span></a>
   <span class="count" id="count"></span>
   <span class="count" id="progress"></span>
@@ -20,12 +23,18 @@
     <option value="3">★★★ 综合</option>
   </select>
   <button id="wrong" title="只显示做错的题">错题本</button>
+  <div class="font-group" role="group" aria-label="代码字体大小">
+    <button id="font-out" title="缩小（Ctrl/Cmd + 滚轮向下）" aria-label="缩小代码字体">A−</button>
+    <span id="font-px" class="font-px" aria-live="off">14px</span>
+    <button id="font-in" title="放大（Ctrl/Cmd + 滚轮向上）" aria-label="放大代码字体">A+</button>
+  </div>
+  <button id="reference-toggle" title="按语法分组查阅关键字" aria-expanded="false" aria-controls="reference">Reference</button>
   <button id="theme" title="切换明暗">◑</button>
   <a class="back" href="../">编辑器 →</a>
 </header>
 
-<main class="split">
-  <aside class="list-pane">
+<main class="split" id="split">
+  <aside class="list-pane" id="task-list-pane">
     <ul id="task-list"></ul>
     <p id="list-note" class="list-note" hidden></p>
   </aside>
@@ -61,10 +70,18 @@
 
       <ul id="cases" class="cases"></ul>
     </div>
+
+    <aside id="reference" class="ref-drawer" hidden aria-label="伪代码 Reference">
+      <div class="ref-head">
+        <strong>Reference · 9618</strong>
+        <button id="reference-close" class="icon" aria-label="关闭 Reference">✕</button>
+      </div>
+      <div id="reference-body" class="ref-body"></div>
+    </aside>
   </section>
 </main>
 
 <script src="../vendor/monaco/vs/loader.js"></script>
-<script type="module" src="practice.js"></script>
+<script type="module" src="practice.js?v=20261202a"></script>
 </body>
 </html>

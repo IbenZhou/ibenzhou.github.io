@@ -1,8 +1,8 @@
-import { tokenise } from "./tokeniser.js";
-import { parse } from "./parser.js";
-import { Machine, Limit, RuntimeStop } from "./interp.js";
-import { describe } from "./diagnostics.js";
-import { dialectOf } from "./dialect.js";
+import { tokenise } from "./tokeniser.js?v=20261202a";
+import { parse } from "./parser.js?v=20261202a";
+import { Machine, Limit, RuntimeStop } from "./interp.js?v=20261202a";
+import { describe } from "./diagnostics.js?v=20261202a";
+import { dialectOf } from "./dialect.js?v=20261202a";
 
 export const DEFAULTS = {
   maxSteps: 1000000,
@@ -89,7 +89,10 @@ function prepare(text, opts) {
     timeLimitMs: opts.timeLimitMs ?? DEFAULTS.timeLimitMs,
     traceLimit: opts.traceLimit ?? DEFAULTS.traceLimit,
     recursionLimit: opts.recursionLimit ?? DEFAULTS.recursionLimit,
-    seed: opts.seed ?? 12345,
+    // Pass the seed straight through: `undefined` means "use fresh entropy",
+    // which is what a student running RANDOM() twice should see. A judge case
+    // that needs to be reproducible supplies its own numeric seed.
+    seed: opts.seed,
     now: opts.now ?? null,
     interactive: opts.interactive ?? false,
     dialect: analysed.dialect,

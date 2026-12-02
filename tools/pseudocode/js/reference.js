@@ -1,4 +1,4 @@
-import { KEYWORDS } from "./tokeniser.js";
+import { KEYWORDS } from "./tokeniser.js?v=20261202a";
 
 export const REFERENCE = [
   {
@@ -35,8 +35,22 @@ export const REFERENCE = [
   {
     group: "Iteration",
     items: [
-      { syntax: "FOR count <- 1 TO 10 ... NEXT count", note: "repeat the variable after NEXT", zh: "计数循环", skeleton: "FOR i <- 1 TO 5\n    OUTPUT i\nNEXT i\n" },
-      { syntax: "FOR count <- 10 TO 1 STEP -1", note: "STEP may be negative", zh: "步长", skeleton: "FOR i <- 10 TO 1 STEP -2\n    OUTPUT i\nNEXT i\n" },
+      { syntax: "FOR count <- 1 TO 10 ... NEXT count", note: "counts up by 1; repeat the variable after NEXT", zh: "计数循环", skeleton: "FOR i <- 1 TO 5\n    OUTPUT i\nNEXT i\n" },
+      {
+        syntax: "FOR count <- 1 TO 10 STEP 2",
+        note: "STEP is the jump the counter makes after each pass",
+        zh: "步长",
+        detail: [
+          "Leave STEP out and the counter moves by 1, so FOR i <- 1 TO 5 visits 1 2 3 4 5.",
+          "STEP 2 visits 1 3 5 7 9: the loop stops as soon as the next value would pass TO.",
+          "TO is a limit, not a count — the last value actually used may be smaller than TO.",
+          "A negative STEP counts down and stops below TO: FOR i <- 10 TO 1 STEP -2 gives 10 8 6 4 2.",
+          "If the first value already lies past TO the body never runs: FOR i <- 1 TO 0 runs zero times.",
+          "STEP may be a variable or an expression, but never 0 — that loop would never end.",
+        ],
+        skeleton: "FOR i <- 1 TO 10 STEP 2\n    OUTPUT i\nNEXT i\n",
+      },
+      { syntax: "FOR count <- 10 TO 1 STEP -1", note: "a negative STEP counts down", zh: "倒序循环", skeleton: "FOR i <- 10 TO 1 STEP -2\n    OUTPUT i\nNEXT i\n" },
       { syntax: "WHILE condition ... ENDWHILE", note: "tested before each pass, so it may run zero times", zh: "当型循环", skeleton: "DECLARE n : INTEGER\nn <- 10\nWHILE n > 3\n    n <- n - 2\nENDWHILE\nOUTPUT n\n" },
       { syntax: "REPEAT ... UNTIL condition", note: "tested after each pass, so it always runs once", zh: "直到型循环", skeleton: "DECLARE answer : STRING\nREPEAT\n    INPUT answer\nUNTIL answer = \"stop\"\n" },
     ],
@@ -162,8 +176,22 @@ export const IGCSE_REFERENCE = [
   {
     group: "Iteration",
     items: [
-      { syntax: "FOR count ← 1 TO 10 / NEXT count", note: "repeat the variable after NEXT", zh: "计数循环", skeleton: "FOR I ← 1 TO 5\n    OUTPUT I\nNEXT I\n" },
-      { syntax: "FOR count ← 10 TO 1 STEP -1", note: "STEP may be negative", zh: "步长", skeleton: "FOR I ← 10 TO 1 STEP -2\n    OUTPUT I\nNEXT I\n" },
+      { syntax: "FOR count ← 1 TO 10 / NEXT count", note: "counts up by 1; repeat the variable after NEXT", zh: "计数循环", skeleton: "FOR I ← 1 TO 5\n    OUTPUT I\nNEXT I\n" },
+      {
+        syntax: "FOR count ← 1 TO 10 STEP 2",
+        note: "STEP is the jump the counter makes after each pass",
+        zh: "步长",
+        detail: [
+          "Leave STEP out and the counter moves by 1, so FOR I ← 1 TO 5 visits 1 2 3 4 5.",
+          "STEP 2 visits 1 3 5 7 9: the loop stops as soon as the next value would pass TO.",
+          "TO is a limit, not a count — the last value actually used may be smaller than TO.",
+          "A negative STEP counts down and stops below TO: FOR I ← 10 TO 1 STEP -2 gives 10 8 6 4 2.",
+          "If the first value already lies past TO the body never runs: FOR I ← 1 TO 0 runs zero times.",
+          "STEP may be a variable or an expression, but never 0 — that loop would never end.",
+        ],
+        skeleton: "FOR I ← 1 TO 10 STEP 2\n    OUTPUT I\nNEXT I\n",
+      },
+      { syntax: "FOR count ← 10 TO 1 STEP -1", note: "a negative STEP counts down", zh: "倒序循环", skeleton: "FOR I ← 10 TO 1 STEP -2\n    OUTPUT I\nNEXT I\n" },
       { syntax: "WHILE condition DO / ENDWHILE", note: "IGCSE needs the DO", zh: "当型循环", skeleton: "DECLARE N : INTEGER\nN ← 10\nWHILE N > 3 DO\n    N ← N - 2\nENDWHILE\nOUTPUT N\n" },
       { syntax: "REPEAT / UNTIL condition", note: "tested after each pass, so it always runs once", zh: "直到型循环", skeleton: "DECLARE Answer : STRING\nREPEAT\n    INPUT Answer\nUNTIL Answer = \"stop\"\n" },
     ],

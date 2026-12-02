@@ -1,5 +1,5 @@
-import { analyse, runSync } from "../engine.js";
-import { buildProgram, resultOf } from "./tasks.js";
+import { analyse, runSync } from "../engine.js?v=20261202a";
+import { buildProgram, resultOf } from "./tasks.js?v=20261202a";
 
 // Practice runs may legitimately be heavier than a classroom snippet.
 export const PRACTICE_MAX_STEPS = 5000000;
@@ -85,7 +85,7 @@ export function checkSignature(task, code) {
 }
 
 // One case: run setup + answer + check block, then compare or predicate-test.
-export function runCase(task, entry, code) {
+function runOnce(task, entry, code) {
   const program = buildProgram(task, entry, code);
   const result = runSync(program, {
     inputs: entry.inputs || [],
@@ -104,4 +104,25 @@ export function runCase(task, entry, code) {
     return { ok, note: ok ? "" : (entry.expect || "结果不符合题目要求"), value, files: result.files };
   }
   return { ok: null, note: "", value, files: result.files };
+}
+
+// A randomness case may ask for several trials. Without a seed the interpreter draws fresh
+// entropy each run, so a hardcoded answer cannot ride a single memorised stream: every trial
+// has to satisfy the same predicate.
+export function runCase(task, entry, code) {
+  const trials = typeof entry.check === "function"
+    ? Math.max(1, Math.trunc(Number(entry.trials) || 1))
+    : 1;
+  let result = runOnce(task, entry, code);
+  for (let attempt = 1; attempt < trials && result.ok === true; attempt += 1) {
+    result = runOnce(task, entry, code);
+  }
+  return result;
+}
+
+// Tasks that ask for a random algorithm must actually call the random generator; otherwise a
+// constant OUTPUT would satisfy a property-based predicate.
+export function needsRandomCall(task, code) {
+  if (!task.random) return null;
+  return /\b(RAND|RANDOM)\s*\(/i.test(code) ? null : "这道题要求生成随机数，但代码里没有调用 RAND()";
 }

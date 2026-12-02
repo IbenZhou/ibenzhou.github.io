@@ -197,6 +197,18 @@ export const CODES = {
     (c) => `Guide 3.2: assign whole arrays only when the bounds and type match (${c.a} vs ${c.b})`,
     (c) => `整组赋值要求类型和范围一致`,
   ),
+  E_BOUND_EXPR: d(
+    (c) => c.name
+      ? `An array bound must be a whole number, but '${c.name}' is ${c.type}`
+      : `An array bound must be a whole number, built from values, + - * DIV MOD and brackets`,
+    (c) => c.name
+      ? `数组上下界必须是整数，但 ${c.name} 是 ${c.type}`
+      : `数组上下界必须是整数表达式，可用变量、+ - * DIV MOD 和括号`,
+  ),
+  E_BOUND_ORDER: d(
+    (c) => `The upper bound of ${c.name} (${c.hi}) is below its lower bound (${c.lo})`,
+    (c) => `${c.name} 的上界 ${c.hi} 小于下界 ${c.lo}`,
+  ),
   E_UNDECLARED: d(
     (c) => `'${c.name}' is used before it is declared. Add DECLARE ${c.name} : ${c.suggested}`,
     (c) => `${c.name} 没有声明，请先写 DECLARE ${c.name} : ${c.suggested}`,

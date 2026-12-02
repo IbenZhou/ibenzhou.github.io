@@ -1,6 +1,6 @@
-import { Diagnostic } from "./tokeniser.js";
-import { V, typeName, isNumeric, fmt, boundsLabel, BUILTINS, checkBuiltinCall } from "./builtins.js";
-import { dialectOf, builtinNote } from "./dialect.js";
+import { Diagnostic } from "./tokeniser.js?v=20261202a";
+import { V, typeName, isNumeric, fmt, boundsLabel, BUILTINS, checkBuiltinCall } from "./builtins.js?v=20261202a";
+import { dialectOf, builtinNote } from "./dialect.js?v=20261202a";
 
 const RETURN = Symbol("return");
 
@@ -86,7 +86,11 @@ export class Machine {
     this.timeLimitMs = opts.timeLimitMs ?? 5000;
     this.traceLimit = opts.traceLimit ?? 500;
     this.recursionLimit = opts.recursionLimit ?? 200;
-    this.seed = opts.seed ?? 12345;
+    // A numeric seed keeps a run reproducible (the practice judge relies on it);
+    // without one the machine takes fresh entropy so RANDOM()/RAND() behave like
+    // the real thing instead of replaying the same sequence every run.
+    this.deterministic = Number.isFinite(opts.seed);
+    this.seed = this.deterministic ? opts.seed : 0;
     this.fixedNow = opts.now ?? null;
     this.files = new Map();
     for (const [name, lines] of Object.entries(opts.files || {})) {
@@ -111,8 +115,23 @@ export class Machine {
   }
 
   random() {
+    if (!this.deterministic) return this.entropy();
+    // Park-Miller minimal standard generator on a 31-bit state; a fixed seed
+    // replays the same stream exactly, which is what a seeded judge case wants.
     this.state = (this.state * 1103515245 + 12345) & 0x7fffffff;
     return this.state / 0x7fffffff;
+  }
+
+  // Browsers and Node both expose a CSPRNG; prefer it over Math.random so two
+  // runs of RANDOM() do not look like a replay of one short cycle.
+  entropy() {
+    const source = globalThis.crypto;
+    if (source && typeof source.getRandomValues === "function") {
+      const buffer = new Uint32Array(1);
+      source.getRandomValues(buffer);
+      return buffer[0] / 4294967296;
+    }
+    return Math.random();
   }
 
   report(code, pos, ctx, fix, level) {
@@ -134,7 +153,7 @@ export class Machine {
         this.routines.set(String(node.name).toUpperCase(), node);
         continue;
       }
-      if (node.k === "declare") {
+      if (node.k === "declare" && this.hoistable(node)) {
         for (const item of node.items) this.declareInto(item, this.globals);
         continue;
       }
@@ -147,6 +166,21 @@ export class Machine {
     }
     yield* this.execBody(main, this.globals);
     this.trace.commit(0);
+  }
+
+  // Exam programs declare arrays with a size that is only known at run time
+  // (DECLARE Mark : ARRAY[1:NoOfStudents] OF INTEGER), so a declaration whose
+  // bounds are not literals has to keep its place in the statement stream.
+  // Hoisting it would freeze the bounds against values that are not assigned yet.
+  hoistable(node) {
+    const literal = (expr) => {
+      if (!expr) return true;
+      if (expr.k === "num") return true;
+      if (expr.k === "un" && (expr.op === "-" || expr.op === "+")) return literal(expr.e);
+      return false;
+    };
+    return node.items.every((item) =>
+      item.type !== "ARRAY" || (item.bounds || []).every(([lo, hi]) => literal(lo) && literal(hi)));
   }
 
   declareInto(item, scope) {
@@ -163,8 +197,12 @@ export class Machine {
     const dims = [];
     let size = 1;
     for (const [loExpr, hiExpr] of bounds) {
-      const lo = Number(this.constNum(loExpr, scope));
-      const hi = Number(this.constNum(hiExpr, scope));
+      const lo = Math.trunc(Number(this.constNum(loExpr, scope)));
+      const hi = Math.trunc(Number(this.constNum(hiExpr, scope)));
+      // A negative extent is almost always a bound that was read before its
+      // variable had a value, so report it instead of allocating an empty array
+      // that only fails later with a confusing out-of-bounds message.
+      if (hi < lo) this.report("E_BOUND_ORDER", pos || { line: 1, col: 1 }, { name: "this array", lo, hi }, null, "note");
       dims.push([lo, hi]);
       size *= Math.max(0, hi - lo + 1);
     }
@@ -274,16 +312,43 @@ export class Machine {
     scope.define(stmt.name, newSlot(stmt.name, value, "const"));
   }
 
+  // Array bounds are evaluated where the declaration stands, so they may be
+  // any INTEGER expression built from literals, variables, + - * DIV MOD and
+  // brackets. Anything else is a bug in the program, not a silent zero.
   constNum(expr, scope) {
     if (!expr) return 0;
     if (expr.k === "num") return expr.v;
-    if (expr.k === "un" && expr.op === "-") return -this.constNum(expr.e, scope);
+    if (expr.k === "un") {
+      const value = this.constNum(expr.e, scope);
+      if (expr.op === "-") return -value;
+      if (expr.op === "+") return value;
+    }
+    if (expr.k === "bin") {
+      const left = this.constNum(expr.l, scope);
+      const right = this.constNum(expr.r, scope);
+      switch (expr.op) {
+        case "+": return left + right;
+        case "-": return left - right;
+        case "*": return left * right;
+        case "/": return right === 0 ? 0 : left / right;
+        case "DIV": return right === 0 ? 0 : Math.trunc(left / right);
+        case "MOD": return right === 0 ? 0 : left % right;
+        default: break;
+      }
+    }
     if (expr.k === "var") {
       const slot = (scope || this.globals).lookup(expr.name);
-      if (slot) return Number(slot.value.v) || 0;
+      if (slot) {
+        if (slot.value.t !== "INTEGER" && slot.value.t !== "REAL") {
+          this.report("E_BOUND_EXPR", expr.pos, { name: expr.name, type: typeName(slot.value) });
+          return 0;
+        }
+        return Number(slot.value.v) || 0;
+      }
       this.report("E_UNDECLARED", expr.pos, { name: expr.name, suggested: "INTEGER" });
       return 0;
     }
+    this.report("E_BOUND_EXPR", expr.pos, { name: "", type: "" });
     return 0;
   }
 

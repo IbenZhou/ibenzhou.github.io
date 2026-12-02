@@ -1,8 +1,10 @@
-import { TASKS, taskById } from "../js/practice/tasks.js";
-import { checkSignature, runCase } from "../js/practice/judge.js";
-import { GOLDENS } from "../js/practice/goldens.js";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js";
-import { dialectOf } from "../js/dialect.js";
+import { TASKS, taskById } from "../js/practice/tasks.js?v=20261202a";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261202a";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261202a";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261202a";
+import { dialectOf } from "../js/dialect.js?v=20261202a";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261202a";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261202a";
 
 const el = (id) => document.getElementById(id);
 const dom = {
@@ -13,6 +15,10 @@ const dom = {
   taskFiles: el("task-files"),
   showAnswer: el("show-answer"), editor: el("editor"), check: el("check"), clear: el("clear"),
   verdict: el("verdict"), cases: el("cases"),
+  split: el("split"), sidebarToggle: el("sidebar-toggle"),
+  fontIn: el("font-in"), fontOut: el("font-out"), fontPx: el("font-px"),
+  referenceToggle: el("reference-toggle"), reference: el("reference"),
+  referenceBody: el("reference-body"), referenceClose: el("reference-close"),
 };
 
 const STORE = {
@@ -20,6 +26,8 @@ const STORE = {
   wrong: "pseudocode9618.practice.wrong",
   draft: (id) => `pseudocode9618.practice.draft.${id}`,
   theme: "pseudocode9618.theme",
+  fontSize: "pseudocode9618.practice.fontSize",
+  sidebar: "pseudocode9618.practice.sidebar",
 };
 
 const ORDER = new Map(
@@ -27,7 +35,7 @@ const ORDER = new Map(
     .sort((a, b) => a.difficulty - b.difficulty || a.id.localeCompare(b.id))
     .map((task, index) => [task.id, index + 1]),
 );
-const state = { current: null, solved: readSolved(), wrong: readWrong(), wrongOnly: false };
+const state = { current: null, solved: readSolved(), wrong: readWrong(), wrongOnly: false, sidebar: readSidebar() };
 let editor = null;
 let model = null;
 
@@ -211,6 +219,98 @@ function applyTheme(name) {
   if (window.monaco) monaco.editor.setTheme(`pc-${name}`);
 }
 
+/* ---------------------------------------------------------- font size */
+
+const FONT = { min: 10, max: 26, fallback: 14 };
+let fontSize = loadFontSize();
+
+function loadFontSize() {
+  try {
+    return readFontSize(localStorage.getItem(STORE.fontSize), FONT);
+  } catch {
+    return FONT.fallback;
+  }
+}
+
+function renderFontPx() {
+  if (!dom.fontPx) return;
+  dom.fontPx.textContent = `${fontSize}px`;
+  dom.fontIn.disabled = fontSize >= FONT.max;
+  dom.fontOut.disabled = fontSize <= FONT.min;
+}
+
+function setFontSize(px) {
+  fontSize = clampFont(px, FONT.min, FONT.max);
+  try { localStorage.setItem(STORE.fontSize, String(fontSize)); } catch { /* private mode */ }
+  if (editor) editor.updateOptions({ fontSize });
+  renderFontPx();
+}
+
+function wireFontSize() {
+  renderFontPx();
+  dom.fontIn.addEventListener("click", () => setFontSize(fontSize + 1));
+  dom.fontOut.addEventListener("click", () => setFontSize(fontSize - 1));
+
+  let carry = 0;
+  dom.editor.addEventListener("wheel", (event) => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const step = accumulateZoom(carry, event);
+    carry = step.carry;
+    if (step.whole) setFontSize(fontSize + step.whole);
+  }, { capture: true, passive: false });
+}
+
+/* ------------------------------------------------------------ sidebar */
+
+function readSidebar() {
+  try {
+    return localStorage.getItem(STORE.sidebar) === "hidden" ? false : true;
+  } catch {
+    return true;
+  }
+}
+
+// Collapsing the list hands the full width to the editor; the grid goes to a
+// single column and the pane is removed from the layout instead of merely
+// being emptied, so the editor resizes on its own.
+function applySidebar() {
+  dom.split.classList.toggle("list-hidden", !state.sidebar);
+  dom.sidebarToggle.setAttribute("aria-expanded", String(state.sidebar));
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+function wireSidebar() {
+  applySidebar();
+  dom.sidebarToggle.addEventListener("click", () => {
+    state.sidebar = !state.sidebar;
+    try { localStorage.setItem(STORE.sidebar, state.sidebar ? "shown" : "hidden"); } catch { /* private mode */ }
+    applySidebar();
+  });
+}
+
+/* ---------------------------------------------------------- reference */
+
+function renderReference() {
+  renderReferenceInto(dom.referenceBody, "9618");
+}
+
+function setReference(open) {
+  dom.reference.hidden = !open;
+  dom.referenceToggle.setAttribute("aria-expanded", String(open));
+  dom.referenceToggle.classList.toggle("active", open);
+}
+
+function wireReference() {
+  renderReference();
+  dom.referenceToggle.addEventListener("click", () => setReference(dom.reference.hidden));
+  dom.referenceClose.addEventListener("click", () => setReference(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !dom.reference.hidden) setReference(false);
+  });
+}
+
 function visibleTasks() {
   return TASKS
     .filter((task) => !state.difficulty || task.difficulty === state.difficulty)
@@ -292,9 +392,7 @@ function select(id) {
   dom.prompt.textContent = "";
   dom.prompt.appendChild(renderPrompt(task.prompt));
   dom.answer.textContent = task.model;
-  dom.answer.hidden = true;
-  dom.showAnswer.hidden = true;
-  dom.showAnswer.textContent = "查看参考答案";
+  lockAnswer();
   dom.verdict.textContent = "";
   dom.verdict.className = "verdict";
   dom.cases.textContent = "";
@@ -314,6 +412,14 @@ function forbiddenHit(task, code) {
   return null;
 }
 
+// The reference answer unlocks only once every case passes, so it stays a
+// reward rather than the first thing a stuck student reaches for.
+function lockAnswer() {
+  dom.showAnswer.hidden = true;
+  dom.answer.hidden = true;
+  dom.showAnswer.textContent = "查看参考答案";
+}
+
 function check() {
   const task = state.current;
   if (!task) return;
@@ -325,6 +431,16 @@ function check() {
     dom.verdict.textContent = `这道题不允许使用 ${blocked}()`;
     dom.verdict.className = "verdict bad";
     dom.cases.textContent = "";
+    lockAnswer();
+    return;
+  }
+
+  const randomMiss = needsRandomCall(task, code);
+  if (randomMiss) {
+    dom.verdict.textContent = randomMiss;
+    dom.verdict.className = "verdict bad";
+    dom.cases.textContent = "";
+    lockAnswer();
     return;
   }
 
@@ -357,8 +473,9 @@ function check() {
     dom.cases.appendChild(li);
   }
 
-  dom.showAnswer.hidden = false;
   const all = passed === rows.length;
+  if (all) dom.showAnswer.hidden = false;
+  else lockAnswer();
   if (all) clearWrong(task.id);
   else recordWrong(task.id);
   dom.verdict.textContent = all ? `全部通过（${rows.length} 组用例）` : `通过 ${passed} / ${rows.length} 组`;
@@ -377,7 +494,7 @@ function boot() {
   editor = monaco.editor.create(dom.editor, {
     model,
     fontFamily: '"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace',
-    fontSize: 14,
+    fontSize,
     minimap: { enabled: false },
     automaticLayout: true,
     scrollBeyondLastLine: false,
@@ -386,6 +503,9 @@ function boot() {
     padding: { top: 8 },
   });
 
+  wireFontSize();
+  wireSidebar();
+  wireReference();
   renderList();
 
   model.onDidChangeContent(() => {

@@ -1,8 +1,8 @@
-import { BASICS } from "./original-basics.js";
-import { ARRAYS } from "./original-arrays.js";
-import { STRINGS } from "./original-strings.js";
-import { ALGOS } from "./original-algos.js";
-import { PROJECTS } from "./original-projects.js";
+import { BASICS } from "./original-basics.js?v=20261202a";
+import { ARRAYS } from "./original-arrays.js?v=20261202a";
+import { STRINGS } from "./original-strings.js?v=20261202a";
+import { ALGOS } from "./original-algos.js?v=20261202a";
+import { PROJECTS } from "./original-projects.js?v=20261202a";
 
 // Practice tasks. Each task is a Paper 2 question whose answer can be judged by running it.
 // `cases` supply setup code before the student's answer and a check block after it.
@@ -3547,6 +3547,7 @@ OUTPUT Line`,
     marks: 8,
     difficulty: 2,
     chapter: "Ch09 Algorithm design",
+    random: true,
     requirement: "Write the whole program (no INPUT, only OUTPUT)",
     prompt: [
       "An algorithm generates and outputs two unique random integers, each between -10 and 10 inclusive.",
@@ -3570,9 +3571,9 @@ IF FirstNumber < 0 AND SecondNumber < 0 THEN
     ThirdNumber <- INT(RAND(6)) + 30
     OUTPUT ThirdNumber
 ENDIF`,
-    cases: [1, 2, 3, 4, 5, 6].map((seed) => ({
-      label: `随机种子 ${seed}`,
-      seed,
+    cases: [1, 2, 3, 4, 5, 6].map((_, index) => ({
+      label: `第 ${index + 1} 组`,
+      trials: 5,
       expect: "两个不重复的 -10..10 的整数;都为负时再输出 30..35",
       check: (output) => {
         const numbers = output.trim().split(/\s+/).filter(Boolean).map(Number);
@@ -3640,6 +3641,7 @@ ENDPROCEDURE`,
     marks: 6,
     difficulty: 1,
     chapter: "Ch10 Data types and structures",
+    random: true,
     requirement: "Write the whole program: declare RNum[1:100] of INTEGER, fill it with random 1..200, count and output 66..173",
     prompt: [
       "A student is learning about arrays.",
@@ -3669,9 +3671,9 @@ OUTPUT Count`,
 FOR I <- 1 TO 100
     OUTPUT RNum[I]
 NEXT I`,
-    cases: [1, 2, 3, 4, 5, 6].map((seed) => ({
-      label: `随机种子 ${seed}`,
-      seed,
+    cases: [1, 2, 3, 4, 5, 6].map((_, index) => ({
+      label: `第 ${index + 1} 组`,
+      trials: 5,
       expect: "100 个 1..200 的整数;输出计数等于 66..173 的个数",
       check: (output) => {
         const lines = output.trim().split("\n").map((line) => line.trim()).filter(Boolean);
@@ -3694,6 +3696,7 @@ NEXT I`,
     marks: 6,
     difficulty: 1,
     chapter: "Ch11 Programming",
+    random: true,
     requirement: "FUNCTION RandomChar() RETURNS CHAR",
     prompt: [
       "A student is developing a program to generate a password. A module `RandomChar()`",
@@ -3727,9 +3730,9 @@ ENDFUNCTION`,
 FOR I <- 1 TO 60
     OUTPUT RandomChar()
 NEXT I`,
-    cases: [1, 2, 3, 4, 5, 6].map((seed) => ({
-      label: `随机种子 ${seed}`,
-      seed,
+    cases: [1, 2, 3, 4, 5, 6].map((_, index) => ({
+      label: `第 ${index + 1} 组`,
+      trials: 5,
       expect: "每次返回一个 a-z、A-Z 或 0-9 字符;60 次覆盖三类",
       check: (output) => {
         const lines = output.trim().split("\n").map((line) => line.trim()).filter(Boolean);
@@ -3748,6 +3751,7 @@ NEXT I`,
     marks: 8,
     difficulty: 2,
     chapter: "Ch09 Algorithm design",
+    random: true,
     requirement: "Write the whole program (no input validation, only OUTPUT messages)",
     prompt: [
       "A student has been asked to create a simple guessing game program. This program",
@@ -3783,12 +3787,12 @@ REPEAT
         ENDIF
     ENDIF
 UNTIL Guess = GeneratedValue`,
-    cases: [1, 2, 3, 4, 5, 6].map((seed) => {
-      const ascending = seed % 2 === 1;
-      const inputs = Array.from({ length: 100 }, (_, index) => String(ascending ? index + 1 : 100 - index));
+    cases: [1, 2, 3, 4, 5, 6].map((_, index) => {
+      const ascending = index % 2 === 0;
+      const inputs = Array.from({ length: 100 }, (_, step) => String(ascending ? step + 1 : 100 - step));
       return {
-        label: `${ascending ? "1..100 递增" : "100..1 递减"} · 种子 ${seed}`,
-        seed,
+        label: `${ascending ? "1..100 递增" : "100..1 递减"} · 第 ${index + 1} 组`,
+        trials: 5,
         inputs,
         expect: "猜中前每条消息都表示偏小(或偏大),最后输出 Correct",
         check: (output) => {
@@ -3809,6 +3813,7 @@ UNTIL Guess = GeneratedValue`,
     marks: 7,
     difficulty: 2,
     chapter: "Ch09 Algorithm design",
+    random: true,
     requirement: "FUNCTION RollDice(NoOfTimes : INTEGER) RETURNS REAL",
     prompt: [
       "A programmer has been asked to create a module `RollDice()` to simulate multiple rolls",
@@ -3842,9 +3847,9 @@ UNTIL Guess = GeneratedValue`,
     RETURN Average
 ENDFUNCTION`,
     after: "OUTPUT RollDice(12)",
-    cases: [1, 2, 3, 4, 5, 6].map((seed) => ({
-      label: `随机种子 ${seed}`,
-      seed,
+    cases: [1, 2, 3, 4, 5, 6].map((_, index) => ({
+      label: `第 ${index + 1} 组`,
+      trials: 5,
       expect: "12 个 1..6 的整数,返回值为其平均值",
       check: (output) => {
         const lines = output.trim().split("\n").map((line) => line.trim()).filter(Boolean);
@@ -3867,6 +3872,7 @@ ENDFUNCTION`,
     marks: 6,
     difficulty: 1,
     chapter: "Ch11 Programming",
+    random: true,
     requirement: "PROCEDURE RandList()",
     prompt: [
       "A procedure `RandList()` will output a sequence of 25 random integers, where each",
@@ -3889,9 +3895,9 @@ ENDFUNCTION`,
     NEXT Count
 ENDPROCEDURE`,
     after: "CALL RandList()",
-    cases: [1, 2, 3, 4, 5, 6].map((seed) => ({
-      label: `随机种子 ${seed}`,
-      seed,
+    cases: [1, 2, 3, 4, 5, 6].map((_, index) => ({
+      label: `第 ${index + 1} 组`,
+      trials: 5,
       expect: "25 个整数严格递增,相邻差不止一种",
       check: (output) => {
         const numbers = output.trim().split("\n").map((line) => line.trim()).filter(Boolean).map(Number);
@@ -3913,6 +3919,7 @@ ENDPROCEDURE`,
     marks: 7,
     difficulty: 2,
     chapter: "Ch10 Data types and structures",
+    random: true,
     requirement: "PROCEDURE Special(), using the global arrays Filling[1:35] and Bread[1:10]",
     prompt: [
       "A shop sells sandwiches. The owner wants a program to randomly choose a 'daily special'",
@@ -3982,7 +3989,7 @@ ENDPROCEDURE`,
       const breadNames = data.breads.map((pair) => pair[1]);
       return {
         label: `数组布局 ${index + 1}`,
-        seed: index + 1,
+        trials: 5,
         expect: "只输出一次,两种馅料不同且非空,面包非空",
         setup: specialSetup(data.fillings, data.breads),
         check: (output) => {

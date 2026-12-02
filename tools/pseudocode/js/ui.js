@@ -1,10 +1,11 @@
-import { analyse, runInteractive, formatDiagnostics } from "./engine.js";
-import { examplesFor } from "./examples.js";
-import { defineThemes, registerLanguage, registerCompletion, monarchFor } from "./language.js";
-import { referenceFor, keywordsFor, builtinListFor } from "./reference.js";
-import { BUILTINS } from "./builtins.js";
-import { DIALECTS, dialectOf } from "./dialect.js";
-import { clampFont, accumulateZoom, readFontSize } from "./font-zoom.js";
+import { analyse, runInteractive, formatDiagnostics } from "./engine.js?v=20261202a";
+import { examplesFor } from "./examples.js?v=20261202a";
+import { defineThemes, registerLanguage, registerCompletion, monarchFor } from "./language.js?v=20261202a";
+import { keywordsFor, builtinListFor } from "./reference.js?v=20261202a";
+import { renderReferenceInto } from "./reference-view.js?v=20261202a";
+import { BUILTINS } from "./builtins.js?v=20261202a";
+import { DIALECTS, dialectOf } from "./dialect.js?v=20261202a";
+import { clampFont, accumulateZoom, readFontSize } from "./font-zoom.js?v=20261202a";
 
 const el = (id) => document.getElementById(id);
 const dom = {
@@ -330,29 +331,7 @@ function applyResultFiles(files) {
 }
 
 function renderReference() {
-  dom.reference.textContent = "";
-  for (const section of referenceFor(state.dialect)) {
-    const heading = document.createElement("h3");
-    heading.textContent = section.group;
-    dom.reference.appendChild(heading);
-    for (const item of section.items) {
-      const row = document.createElement("div");
-      row.className = "ref-item";
-      const code = document.createElement("code");
-      code.textContent = item.syntax;
-      const desc = document.createElement("span");
-      desc.className = "desc";
-      desc.textContent = `${item.note} ${item.zh}`;
-      row.append(code, desc);
-      if (item.skeleton) {
-        const button = document.createElement("button");
-        button.textContent = "insert";
-        button.addEventListener("click", () => insertSkeleton(item.skeleton));
-        row.appendChild(button);
-      }
-      dom.reference.appendChild(row);
-    }
-  }
+  renderReferenceInto(dom.reference, state.dialect, { onInsert: insertSkeleton });
 }
 
 function insertSkeleton(skeleton) {
