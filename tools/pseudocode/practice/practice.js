@@ -1,10 +1,10 @@
-import { TASKS, taskById } from "../js/practice/tasks.js?v=20261202a";
-import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261202a";
-import { GOLDENS } from "../js/practice/goldens.js?v=20261202a";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261202a";
-import { dialectOf } from "../js/dialect.js?v=20261202a";
-import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261202a";
-import { renderReferenceInto } from "../js/reference-view.js?v=20261202a";
+import { TASKS, taskById } from "../js/practice/tasks.js?v=20261204a";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261204a";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261204a";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261204a";
+import { dialectOf } from "../js/dialect.js?v=20261204a";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261204a";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261204a";
 
 const el = (id) => document.getElementById(id);
 const dom = {

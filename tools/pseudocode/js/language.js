@@ -1,5 +1,5 @@
-import { keywordsFor, builtinListFor } from "./reference.js?v=20261202a";
-import { BUILTINS } from "./builtins.js?v=20261202a";
+import { keywordsFor, builtinListFor } from "./reference.js?v=20261204a";
+import { BUILTINS } from "./builtins.js?v=20261204a";
 
 // Shared Monaco language setup for the editor page and the practice page.
 // `getDialect` returns the active dialect object, so completion follows the

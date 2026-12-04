@@ -355,10 +355,6 @@ export const CODES = {
     (c) => `A Level uses ${c.alt}(s, start, length) rather than this spelling`,
     (c) => `A Level 用 ${c.alt} 取子串`,
   ),
-  W_ALEVEL_INT: d(
-    (c) => `A Level truncates with ${c.alt}(x); ROUND is not in the 9618 guide`,
-    (c) => `A Level 用 ${c.alt} 取整`,
-  ),
   W_ALEVEL_RAND: d(
     () => `A Level uses RAND(x), a real from 0 up to but not including x`,
     () => `A Level 用 RAND(x)，范围 0 到 x`,

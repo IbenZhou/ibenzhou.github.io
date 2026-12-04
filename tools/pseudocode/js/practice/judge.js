@@ -1,5 +1,5 @@
-import { analyse, runSync } from "../engine.js?v=20261202a";
-import { buildProgram, resultOf } from "./tasks.js?v=20261202a";
+import { analyse, runSync } from "../engine.js?v=20261204a";
+import { buildProgram, resultOf } from "./tasks.js?v=20261204a";
 
 // Practice runs may legitimately be heavier than a classroom snippet.
 export const PRACTICE_MAX_STEPS = 5000000;

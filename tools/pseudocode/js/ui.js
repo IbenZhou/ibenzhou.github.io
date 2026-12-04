@@ -1,11 +1,11 @@
-import { analyse, runInteractive, formatDiagnostics } from "./engine.js?v=20261202a";
-import { examplesFor } from "./examples.js?v=20261202a";
-import { defineThemes, registerLanguage, registerCompletion, monarchFor } from "./language.js?v=20261202a";
-import { keywordsFor, builtinListFor } from "./reference.js?v=20261202a";
-import { renderReferenceInto } from "./reference-view.js?v=20261202a";
-import { BUILTINS } from "./builtins.js?v=20261202a";
-import { DIALECTS, dialectOf } from "./dialect.js?v=20261202a";
-import { clampFont, accumulateZoom, readFontSize } from "./font-zoom.js?v=20261202a";
+import { analyse, runInteractive, formatDiagnostics } from "./engine.js?v=20261204a";
+import { examplesFor } from "./examples.js?v=20261204a";
+import { defineThemes, registerLanguage, registerCompletion, monarchFor } from "./language.js?v=20261204a";
+import { keywordsFor, builtinListFor } from "./reference.js?v=20261204a";
+import { renderReferenceInto } from "./reference-view.js?v=20261204a";
+import { BUILTINS } from "./builtins.js?v=20261204a";
+import { DIALECTS, dialectOf } from "./dialect.js?v=20261204a";
+import { clampFont, accumulateZoom, readFontSize } from "./font-zoom.js?v=20261204a";
 
 const el = (id) => document.getElementById(id);
 const dom = {

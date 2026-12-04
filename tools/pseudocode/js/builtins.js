@@ -1,4 +1,4 @@
-import { Diagnostic } from "./tokeniser.js?v=20261202a";
+import { Diagnostic } from "./tokeniser.js?v=20261204a";
 
 export const V = (t, v) => ({ t, v });
 
@@ -134,10 +134,18 @@ export const BUILTINS = {
     args: () => [["REAL", "INTEGER"], ["INTEGER"]],
     returns: "REAL",
     signature: "ROUND(x : REAL, places : INTEGER) RETURNS REAL",
-    doc: "x rounded to places decimal places",
+    doc: "x rounded to places decimal places; halves go away from zero",
+    // 四舍五入 as it is taught, which is not quite what Math.round does:
+    //   - Math.round(-2.5) is -2 because it rounds towards +Infinity; the classroom
+    //     answer is -3, so the sign is taken off, the magnitude rounded, then restored.
+    //   - 1.005 * 100 is 100.49999999999999 in binary floating point, so a plain
+    //     multiply-then-round reports 1.0. Dropping the last few bits first (toPrecision
+    //     keeps 15 significant digits, well inside double range) recovers 100.5 → 1.01.
     call: (a) => {
-      const factor = Math.pow(10, Number(a[1].v));
-      return V("REAL", Math.round(Number(a[0].v) * factor) / factor);
+      const factor = Math.pow(10, Math.trunc(Number(a[1].v)));
+      const scaled = Number((Number(a[0].v) * factor).toPrecision(15));
+      const rounded = Math.sign(scaled) * Math.round(Math.abs(scaled));
+      return V("REAL", Number((rounded / factor).toPrecision(15)));
     },
   },
   MOD: {

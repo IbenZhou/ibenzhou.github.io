@@ -1,4 +1,4 @@
-import { KEYWORDS } from "./tokeniser.js?v=20261202a";
+import { KEYWORDS } from "./tokeniser.js?v=20261204a";
 
 export const REFERENCE = [
   {
@@ -125,6 +125,29 @@ export const REFERENCE = [
       { syntax: "=   <   >   <=   >=   <>", note: "same type on both sides; case sensitive for CHAR and STRING", zh: "比较", skeleton: 'OUTPUT "Program" = "program"\n' },
     ],
   },
+
+  // Kept out of the insert groups above, because those list exactly what the paper prints
+  // and ROUND is not on it. It is here because the practice bank uses it, and a student
+  // who meets it in a task should be able to look it up without being told it is illegal.
+  {
+    group: "Practice only · 练习场补充",
+    items: [
+      {
+        syntax: "ROUND(x, places)",
+        note: "x rounded to places decimal places; halves go away from zero. Not in the 9618 insert, but used by tasks in the practice ground",
+        zh: "四舍五入到指定位数（不在 9618 的 insert 里，练习场有题目用到）",
+        skeleton: "OUTPUT ROUND(2.756, 2)\n",
+        detail: [
+          "places is how many digits to keep after the decimal point: ROUND(2.756, 2) is 2.76, ROUND(2.756, 1) is 2.8.",
+          "places 0 rounds to a whole number, still typed REAL: ROUND(2.756, 0) is 3.0.",
+          "A negative places rounds to the left of the point: ROUND(1234.5678, -2) is 1200.0.",
+          "Halves go away from zero: ROUND(2.5, 0) is 3.0 and ROUND(-2.5, 0) is -3.0.",
+          "The result is REAL, so printing it shows a decimal point. Use INT(x) to truncate instead of rounding.",
+          "The 9618 insert has no ROUND. In an exam answer, rounding to whole numbers is usually written with INT(x + 0.5).",
+        ],
+      },
+    ],
+  },
 ];
 
 export const IGCSE_REFERENCE = [
@@ -226,7 +249,7 @@ export function keywordsFor(id) {
 
 export const BUILTINS_9618 = [
   "LEFT", "RIGHT", "MID", "LENGTH", "TO_UPPER", "TO_LOWER",
-  "NUM_TO_STR", "STR_TO_NUM", "IS_NUM", "ASC", "CHR", "INT", "RAND",
+  "NUM_TO_STR", "STR_TO_NUM", "IS_NUM", "ASC", "CHR", "INT", "RAND", "ROUND",
   "DAY", "MONTH", "YEAR", "DAYINDEX", "SETDATE", "TODAY",
 ];
 export const BUILTINS_0478 = ["LENGTH", "SUBSTRING", "LCASE", "UCASE", "ROUND", "RANDOM"];

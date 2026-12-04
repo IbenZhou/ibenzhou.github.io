@@ -1,4 +1,4 @@
-import { NOT_IN_V1, ALEVEL_ONLY, DATA_TYPES, Diagnostic } from "./tokeniser.js?v=20261202a";
+import { NOT_IN_V1, ALEVEL_ONLY, DATA_TYPES, Diagnostic } from "./tokeniser.js?v=20261204a";
 
 const BLOCK_OPEN = {
   IF: "ENDIF",

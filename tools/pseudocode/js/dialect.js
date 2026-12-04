@@ -64,9 +64,12 @@ export function keywordsFor(d) {
 export const MOD_KEYWORDS = new Set(["MOD", "DIV"]);
 
 // Which spellings each syllabus expects. `home` runs silently; `away` runs with a note.
+// ROUND sits in both: the 9618 insert does not list it, but the practice bank leans on it,
+// and a red "not in the guide" warning under code a task asked for only confuses students.
+// The Reference carries that fact instead, where it reads as information rather than a fault.
 export const BUILTIN_HOME = {
   "9618": ["LENGTH", "LEFT", "MID", "RIGHT", "TO_UPPER", "TO_LOWER",
-    "NUM_TO_STR", "STR_TO_NUM", "IS_NUM", "ASC", "CHR", "INT", "RAND",
+    "NUM_TO_STR", "STR_TO_NUM", "IS_NUM", "ASC", "CHR", "INT", "RAND", "ROUND",
     "DAY", "MONTH", "YEAR", "DAYINDEX", "SETDATE", "TODAY"],
   "0478": ["LENGTH", "SUBSTRING", "LCASE", "UCASE", "ROUND", "RANDOM"],
 };
@@ -77,7 +80,6 @@ const AWAY_MESSAGE = {
   INT: (d) => (d.id === "0478" ? { code: "W_IGCSE_ROUND", ctx: { alt: "ROUND(x, 0)" } } : null),
   RAND: (d) => (d.id === "0478" ? { code: "W_IGCSE_RANDOM", ctx: {} } : null),
   SUBSTRING: (d) => (d.id === "9618" ? { code: "W_ALEVEL_MID", ctx: { alt: "MID" } } : null),
-  ROUND: (d) => (d.id === "9618" ? { code: "W_ALEVEL_INT", ctx: { alt: "INT" } } : null),
   RANDOM: (d) => (d.id === "9618" ? { code: "W_ALEVEL_RAND", ctx: {} } : null),
   MOD: (d) => (d.id === "9618" ? { code: "W_ALEVEL_FUNCTION_MOD", ctx: { alt: "a MOD b" } } : null),
   LEFT: (d) => (d.id === "0478" ? { code: "W_IGCSE_NO_LEFT", ctx: {} } : null),

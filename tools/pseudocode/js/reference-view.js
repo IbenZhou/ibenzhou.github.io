@@ -1,4 +1,4 @@
-import { referenceFor } from "./reference.js?v=20261202a";
+import { referenceFor } from "./reference.js?v=20261204a";
 
 // One renderer for both the editor's Reference tab and the practice ground's
 // drawer, so a new note or a new `detail` list shows up in both places.
