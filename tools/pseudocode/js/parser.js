@@ -1,4 +1,4 @@
-import { NOT_IN_V1, ALEVEL_ONLY, DATA_TYPES, Diagnostic } from "./tokeniser.js?v=20261204a";
+import { NOT_IN_V1, ALEVEL_ONLY, DATA_TYPES, Diagnostic } from "./tokeniser.js?v=20261214a";
 
 const BLOCK_OPEN = {
   IF: "ENDIF",
@@ -920,6 +920,10 @@ export function parse(tok, dialect) {
         case "FUNCTION": return parseRoutine(true);
         case "RETURN": return parseReturn();
         case "CALL": return parseCall();
+        case "OPENFILE": return parseOpenFile();
+        case "READFILE": return parseReadFile();
+        case "WRITEFILE": return parseWriteFile();
+        case "CLOSEFILE": return parseCloseFile();
         case "ELSE": case "ENDIF": case "ENDCASE": case "ENDWHILE":
         case "ENDPROCEDURE": case "ENDFUNCTION": case "NEXT": case "UNTIL": case "OTHERWISE": {
           const p = posOf(t);
@@ -936,11 +940,6 @@ export function parse(tok, dialect) {
       return null;
     }
     if (t.type === "IDENT") {
-      const word = t.value.toUpperCase();
-      if (word === "OPENFILE") return parseOpenFile();
-      if (word === "READFILE") return parseReadFile();
-      if (word === "WRITEFILE") return parseWriteFile();
-      if (word === "CLOSEFILE") return parseCloseFile();
       return parseAssignOrCall();
     }
     const p = posOf(t);

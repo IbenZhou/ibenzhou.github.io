@@ -1,5 +1,5 @@
-import { CODES } from "./diagnostics.js?v=20261204a";
-import { BUILTIN_WORDS } from "./dialect.js?v=20261204a";
+import { CODES } from "./diagnostics.js?v=20261214a";
+import { BUILTIN_WORDS } from "./dialect.js?v=20261214a";
 
 export const KEYWORDS = new Set([
   "DECLARE", "CONSTANT", "ARRAY", "OF",
@@ -10,6 +10,7 @@ export const KEYWORDS = new Set([
   "WHILE", "DO", "ENDWHILE", "REPEAT", "UNTIL",
   "PROCEDURE", "ENDPROCEDURE", "FUNCTION", "ENDFUNCTION", "RETURNS", "RETURN", "CALL",
   "OUTPUT", "INPUT",
+  "OPENFILE", "READFILE", "WRITEFILE", "CLOSEFILE",
   "BYREF", "BYVAL",
   "AND", "OR", "NOT", "MOD", "DIV",
   "TRUE", "FALSE",

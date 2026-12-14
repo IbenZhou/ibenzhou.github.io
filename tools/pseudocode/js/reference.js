@@ -1,4 +1,4 @@
-import { KEYWORDS } from "./tokeniser.js?v=20261204a";
+import { KEYWORDS } from "./tokeniser.js?v=20261214a";
 
 export const REFERENCE = [
   {
@@ -64,10 +64,42 @@ export const REFERENCE = [
     ],
   },
   {
+    group: "File handling",
+    items: [
+      {
+        syntax: "OPENFILE FileName FOR READ",
+        note: "FileName is a STRING literal or a variable holding one; the mode is READ, WRITE or APPEND and must be given",
+        zh: "打开文件",
+        detail: [
+          "READ opens an existing file and fails if it is not there.",
+          "WRITE creates the file, or empties it if it already exists — anything in it is lost.",
+          "APPEND also creates the file, but adds to the end instead of replacing it.",
+          "The name may be a literal or a STRING variable: OPENFILE ThisFile FOR READ.",
+        ],
+        skeleton: 'OPENFILE "data.txt" FOR READ\nCLOSEFILE "data.txt"\n',
+      },
+      { syntax: "READFILE FileName, Variable", note: "reads the next line into the variable; the comma is required", zh: "读取一行", skeleton: 'DECLARE Line : STRING\nOPENFILE "data.txt" FOR READ\nREADFILE "data.txt", Line\nOUTPUT Line\nCLOSEFILE "data.txt"\n' },
+      { syntax: "WRITEFILE FileName, Value", note: "writes the value as one line; the file must be open for WRITE or APPEND", zh: "写入一行", skeleton: 'OPENFILE "out.txt" FOR WRITE\nWRITEFILE "out.txt", "first line"\nCLOSEFILE "out.txt"\n' },
+      { syntax: "CLOSEFILE FileName", note: "every file you open must be closed, or the written contents may not reach the disk", zh: "关闭文件", skeleton: 'OPENFILE "out.txt" FOR WRITE\nWRITEFILE "out.txt", "done"\nCLOSEFILE "out.txt"\n' },
+      {
+        syntax: "WHILE NOT EOF(FileName) ... ENDWHILE",
+        note: "read every line: EOF is TRUE once there is nothing left, and needs the file open for READ",
+        zh: "读到文件结束",
+        detail: [
+          "EOF is a test, so it sits in the WHILE condition — not on a line of its own.",
+          "Check EOF before every READFILE; reading past the end is an error.",
+          "A file with three lines takes three passes: the test turns TRUE only after the last line has been read.",
+          "The file must be closed after the loop, never inside it.",
+        ],
+        skeleton: 'DECLARE Line : STRING\nOPENFILE "data.txt" FOR READ\nWHILE NOT EOF("data.txt")\n    READFILE "data.txt", Line\n    OUTPUT Line\nENDWHILE\nCLOSEFILE "data.txt"\n',
+      },
+    ],
+  },
+  {
     group: "Not in this editor yet",
     items: [
       { syntax: "TYPE Name / DECLARE field : TYPE / ENDTYPE", note: "guide 4.1 — the declaration is checked and can be practised; record variables cannot be used at run time yet", zh: "记录与枚举", skeleton: "TYPE StudentRecord\n    DECLARE LastName : STRING\n    DECLARE YearGroup : INTEGER\nENDTYPE\n" },
-      { syntax: "OPENFILE / READFILE / WRITEFILE / SEEK", note: "guide section 9 — file handling", zh: "文件处理", skeleton: "" },
+      { syntax: "SEEK FileName, Address", note: "guide section 9 — random access; only sequential reading and writing work here", zh: "随机访问", skeleton: "" },
       { syntax: "CLASS / INHERITS / PUBLIC / PRIVATE / NEW / SUPER", note: "guide section 10 — object-oriented programming", zh: "面向对象", skeleton: "" },
     ],
   },
@@ -107,7 +139,7 @@ export const REFERENCE = [
   {
     group: "Insert · 文本文件函数",
     items: [
-      { syntax: "EOF(FileName)", note: "TRUE when the file has no more lines; needs the file open in READ mode, which this editor cannot do yet", zh: "文件结束", skeleton: "" },
+      { syntax: "EOF(FileName)", note: "TRUE when the file has no more lines; needs the file open in READ mode", zh: "文件结束", skeleton: 'DECLARE Line : STRING\nOPENFILE "data.txt" FOR READ\nWHILE NOT EOF("data.txt")\n    READFILE "data.txt", Line\n    OUTPUT Line\nENDWHILE\nCLOSEFILE "data.txt"\n' },
     ],
   },
   {
@@ -228,9 +260,18 @@ export const IGCSE_REFERENCE = [
     ],
   },
   {
+    group: "File handling",
+    items: [
+      { syntax: "OPENFILE FileName FOR READ", note: "FileName is a STRING literal or a variable holding one; the mode is READ, WRITE or APPEND", zh: "打开文件", skeleton: 'OPENFILE "data.txt" FOR READ\nCLOSEFILE "data.txt"\n' },
+      { syntax: "READFILE FileName, Variable", note: "reads the next line into the variable; the comma is required", zh: "读取一行", skeleton: 'DECLARE Line : STRING\nOPENFILE "data.txt" FOR READ\nREADFILE "data.txt", Line\nOUTPUT Line\nCLOSEFILE "data.txt"\n' },
+      { syntax: "WRITEFILE FileName, Value", note: "writes the value as one line; the file must be open for WRITE or APPEND", zh: "写入一行", skeleton: 'OPENFILE "out.txt" FOR WRITE\nWRITEFILE "out.txt", "first line"\nCLOSEFILE "out.txt"\n' },
+      { syntax: "CLOSEFILE FileName", note: "every file you open must be closed", zh: "关闭文件", skeleton: 'OPENFILE "out.txt" FOR WRITE\nWRITEFILE "out.txt", "done"\nCLOSEFILE "out.txt"\n' },
+      { syntax: "WHILE NOT EOF(FileName) ... ENDWHILE", note: "read every line: EOF is TRUE once there is nothing left, and needs the file open for READ", zh: "读到文件结束", skeleton: 'DECLARE Line : STRING\nOPENFILE "data.txt" FOR READ\nWHILE NOT EOF("data.txt")\n    READFILE "data.txt", Line\n    OUTPUT Line\nENDWHILE\nCLOSEFILE "data.txt"\n' },
+    ],
+  },
+  {
     group: "Not in this editor yet",
     items: [
-      { syntax: "OPENFILE / READFILE / WRITEFILE / CLOSEFILE", note: "IGCSE file handling is recognised but cannot run here yet", zh: "文件处理", skeleton: "" },
       { syntax: "BYREF / TYPE / CLASS", note: "not part of IGCSE 0478 at all", zh: "只在 A Level 出现", skeleton: "" },
     ],
   },

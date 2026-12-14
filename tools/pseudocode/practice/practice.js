@@ -1,10 +1,11 @@
-import { TASKS, taskById } from "../js/practice/tasks.js?v=20261204a";
-import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261204a";
-import { GOLDENS } from "../js/practice/goldens.js?v=20261204a";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261204a";
-import { dialectOf } from "../js/dialect.js?v=20261204a";
-import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261204a";
-import { renderReferenceInto } from "../js/reference-view.js?v=20261204a";
+import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261214a";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261214a";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261214a";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261214a";
+import { dialectOf } from "../js/dialect.js?v=20261214a";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261214a";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261214a";
+import { caseRow } from "../js/practice/case-view.js?v=20261214a";
 
 const el = (id) => document.getElementById(id);
 const dom = {
@@ -511,32 +512,19 @@ function check() {
 
   const sig = checkSignature(task, code);
   const rows = task.cases.map((entry, index) => {
-    if (!sig.ok) return { entry, ok: false, note: sig.note, index };
+    if (!sig.ok) return { entry, ok: false, note: sig.note, index, ran: false };
     const run = runCase(task, entry, code);
     const ok = run.ok === null ? run.value === goldens[index] : run.ok;
-    return { entry, ok, note: run.note || (ok ? "" : "输出与预期不符"), index };
+    // Both sides are kept so the panel below can put them side by side: a bare
+    // "输出与预期不符" tells a student nothing about which line went wrong.
+    const expected = run.ok === null ? goldens[index] : (entry.expect || "");
+    return { entry, ok, note: run.note || (ok ? "" : "输出与预期不符"), index, ran: true, actual: run.value, expected, program: buildProgram(task, entry, code) };
   });
-  if (!rows.length) rows.push({ entry: { label: task.requirement }, ok: sig.ok, note: sig.note, index: 0 });
+  if (!rows.length) rows.push({ entry: { label: task.requirement }, ok: sig.ok, note: sig.note, index: 0, ran: false });
   const passed = rows.filter((row) => row.ok).length;
 
   dom.cases.textContent = "";
-  for (const row of rows) {
-    const li = document.createElement("li");
-    const label = document.createElement("span");
-    label.className = "label";
-    label.textContent = row.entry.label;
-    const mark = document.createElement("span");
-    mark.className = row.ok ? "pass" : "fail";
-    mark.textContent = row.ok ? "✓" : "✗";
-    li.append(mark, label);
-    if (row.note) {
-      const note = document.createElement("span");
-      note.className = "note";
-      note.textContent = row.note;
-      li.appendChild(note);
-    }
-    dom.cases.appendChild(li);
-  }
+  for (const row of rows) dom.cases.appendChild(caseRow(task, row));
 
   const all = passed === rows.length;
   if (all) dom.showAnswer.hidden = false;

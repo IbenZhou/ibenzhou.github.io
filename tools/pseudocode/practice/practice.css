@@ -161,12 +161,43 @@ button.active { background: var(--accent); border-color: var(--accent); color: #
 .verdict.ok { color: var(--ok); font-weight: 600; }
 .verdict.bad { color: var(--err); font-weight: 600; }
 
-.cases { list-style: none; margin: 0; padding: 4px 18px 12px; overflow: auto; max-height: 30%; }
-.cases li { padding: 3px 0; font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+.cases { list-style: none; margin: 0; padding: 4px 18px 12px; overflow: auto; max-height: 46%; }
+.cases > li { padding: 3px 0; font-size: 13px; }
+.case-head { display: flex; gap: 8px; align-items: baseline; }
 .cases .label { font-family: var(--mono); font-size: 12px; }
 .cases .pass { color: var(--ok); font-weight: 600; }
 .cases .fail { color: var(--err); font-weight: 600; }
 .cases .note { color: var(--fg-dim); font-size: 12px; }
+
+/* Actual vs expected: the panel that turns a ✗ into something debuggable. */
+.case-detail { margin-left: 18px; }
+.case-detail > summary {
+  cursor: pointer; color: var(--fg-dim); font-size: 12px;
+  list-style: none; user-select: none; padding: 1px 0;
+}
+.case-detail > summary::-webkit-details-marker { display: none; }
+.case-detail > summary::before { content: "▸ "; }
+.case-detail[open] > summary::before { content: "▾ "; }
+.case-detail > summary:hover { color: var(--accent); }
+.case-body { margin: 4px 0 8px; display: flex; flex-direction: column; gap: 6px; }
+.case-block { border: 1px solid var(--line); border-radius: 5px; background: var(--bg-soft); }
+.case-block-title {
+  display: block; padding: 2px 8px; font-size: 11px;
+  color: var(--fg-dim); border-bottom: 1px solid var(--line);
+}
+.case-block pre {
+  margin: 0; padding: 5px 8px; font-family: var(--mono); font-size: 12px;
+  line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  max-height: 180px; overflow: auto;
+}
+.case-block pre.ok { color: var(--ok); }
+.case-block pre.bad { color: var(--err); }
+.case-copy { display: flex; gap: 8px; align-items: flex-start; }
+.case-clipboard {
+  flex: 1 1 auto; margin: 0; padding: 5px 8px; max-height: 120px; overflow: auto;
+  font-family: var(--mono); font-size: 11px; background: var(--bg-soft);
+  border: 1px solid var(--line); border-radius: 5px;
+}
 
 /* Two views of the same list: exactly one tab is active, so there is no
    "neither" state to get lost in. */
