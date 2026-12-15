@@ -6,9 +6,11 @@
 // value the bank expected.
 
 // `row` shape, as assembled by the caller:
-//   { entry, ok, note, index, ran, actual, expected, program }
+//   { entry, ok, note, index, ran, errored, actual, expected, program }
 // `ran` is false when the signature check failed and nothing was executed — there
 // is no actual value then, so the row shows the reason and no panel.
+// `errored` is true when the case did run but threw: `actual` is then null, and
+// comparing null against a golden line would print a nonsense diff.
 
 export function caseRow(task, row) {
   const li = document.createElement("li");
@@ -35,38 +37,53 @@ export function caseRow(task, row) {
 
   // Under the head, not inside it: a flex row would squeeze the expanded body
   // onto the case line instead of letting it take its own width.
-  li.appendChild(disclosure(row.ok ? "运行详情" : "实际 / 预期", (body) => {
+  const title = row.errored ? "运行报错" : (row.ok ? "运行详情" : "实际 / 预期");
+  li.appendChild(disclosure(title, (body) => {
+    if (row.errored) {
+      // Nothing ran to completion, so there is no output to compare. The error
+      // itself is the debugging information here.
+      body.appendChild(detailBlock("报错信息", row.note || "运行失败", "bad"));
+      appendContext(body, task, row);
+      if (row.program) body.appendChild(copyRow(row.program));
+      return;
+    }
     const same = String(row.actual) === String(row.expected);
     if (typeof row.entry.check === "function") {
       // A predicate case has no golden text: the requirement is the expectation.
       body.appendChild(detailBlock("本题要求", row.expected || row.entry.expect || "", null));
-      body.appendChild(detailBlock(`实际输出${emptyHint(row.actual)}`, row.actual ?? "", same ? "ok" : null));
+      body.appendChild(detailBlock(`实际输出${emptyHint(row.actual)}`, row.actual ?? "", row.ok ? "ok" : "bad"));
     } else {
       body.appendChild(detailBlock(`实际输出${emptyHint(row.actual)}`, row.actual ?? "", same ? "ok" : "bad"));
       body.appendChild(detailBlock(`预期输出${emptyHint(row.expected)}`, row.expected ?? "", same ? "ok" : "bad"));
       if (!same) body.appendChild(diffBlock(row.actual ?? "", row.expected ?? ""));
     }
 
-    const inputs = row.entry.inputs || [];
-    if (inputs.length) {
-      body.appendChild(detailBlock(`输入（${inputs.length} 行）`, inputs.join("\n"), null));
-    }
-
-    const files = row.entry.files || task.files;
-    const names = Object.keys(files || {});
-    if (names.length) {
-      const text = names.map((name) => {
-        const lines = files[name];
-        const body2 = Array.isArray(lines) ? lines.join("\n") : String(lines);
-        return `── ${name} ──\n${body2}`;
-      }).join("\n\n");
-      body.appendChild(detailBlock("题目文件", text, null));
-    }
+    appendContext(body, task, row);
 
     if (row.program) body.appendChild(copyRow(row.program));
   }, !row.ok));
 
   return li;
+}
+
+// The inputs and files a case was run against: without them the numbers in the
+// comparison cannot be reproduced by hand.
+function appendContext(body, task, row) {
+  const inputs = row.entry.inputs || [];
+  if (inputs.length) {
+    body.appendChild(detailBlock(`输入（${inputs.length} 行）`, inputs.join("\n"), null));
+  }
+
+  const files = row.entry.files || task.files;
+  const names = Object.keys(files || {});
+  if (names.length) {
+    const text = names.map((name) => {
+      const lines = files[name];
+      const content = Array.isArray(lines) ? lines.join("\n") : String(lines);
+      return `── ${name} ──\n${content}`;
+    }).join("\n\n");
+    body.appendChild(detailBlock("题目文件", text, null));
+  }
 }
 
 function emptyHint(value) {

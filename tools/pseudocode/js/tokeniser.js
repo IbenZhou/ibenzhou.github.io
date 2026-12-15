@@ -1,5 +1,5 @@
-import { CODES } from "./diagnostics.js?v=20261214a";
-import { BUILTIN_WORDS } from "./dialect.js?v=20261214a";
+import { CODES } from "./diagnostics.js?v=20261214b";
+import { BUILTIN_WORDS } from "./dialect.js?v=20261214b";
 
 export const KEYWORDS = new Set([
   "DECLARE", "CONSTANT", "ARRAY", "OF",

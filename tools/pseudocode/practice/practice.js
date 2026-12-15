@@ -1,11 +1,11 @@
-import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261214a";
-import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261214a";
-import { GOLDENS } from "../js/practice/goldens.js?v=20261214a";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261214a";
-import { dialectOf } from "../js/dialect.js?v=20261214a";
-import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261214a";
-import { renderReferenceInto } from "../js/reference-view.js?v=20261214a";
-import { caseRow } from "../js/practice/case-view.js?v=20261214a";
+import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261214b";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261214b";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261214b";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261214b";
+import { dialectOf } from "../js/dialect.js?v=20261214b";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261214b";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261214b";
+import { caseRow } from "../js/practice/case-view.js?v=20261214b";
 
 const el = (id) => document.getElementById(id);
 const dom = {
@@ -514,11 +514,16 @@ function check() {
   const rows = task.cases.map((entry, index) => {
     if (!sig.ok) return { entry, ok: false, note: sig.note, index, ran: false };
     const run = runCase(task, entry, code);
+    const predicate = typeof entry.check === "function";
     const ok = run.ok === null ? run.value === goldens[index] : run.ok;
-    // Both sides are kept so the panel below can put them side by side: a bare
+    // A case that never produced output — a syntax error, a missing routine —
+    // has nothing to compare. Flagging that separately keeps the panel from
+    // claiming "输出与预期完全一致" about two empty strings.
+    const errored = run.value === null;
+    // Both sides are kept so the panel can put them side by side: a bare
     // "输出与预期不符" tells a student nothing about which line went wrong.
-    const expected = run.ok === null ? goldens[index] : (entry.expect || "");
-    return { entry, ok, note: run.note || (ok ? "" : "输出与预期不符"), index, ran: true, actual: run.value, expected, program: buildProgram(task, entry, code) };
+    const expected = predicate ? (entry.expect || "") : goldens[index];
+    return { entry, ok, note: run.note || (ok ? "" : "输出与预期不符"), index, ran: true, errored, actual: run.value, expected, program: buildProgram(task, entry, code) };
   });
   if (!rows.length) rows.push({ entry: { label: task.requirement }, ok: sig.ok, note: sig.note, index: 0, ran: false });
   const passed = rows.filter((row) => row.ok).length;

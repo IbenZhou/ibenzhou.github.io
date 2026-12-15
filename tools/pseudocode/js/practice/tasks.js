@@ -1,8 +1,8 @@
-import { BASICS } from "./original-basics.js?v=20261214a";
-import { ARRAYS } from "./original-arrays.js?v=20261214a";
-import { STRINGS } from "./original-strings.js?v=20261214a";
-import { ALGOS } from "./original-algos.js?v=20261214a";
-import { PROJECTS } from "./original-projects.js?v=20261214a";
+import { BASICS } from "./original-basics.js?v=20261214b";
+import { ARRAYS } from "./original-arrays.js?v=20261214b";
+import { STRINGS } from "./original-strings.js?v=20261214b";
+import { ALGOS } from "./original-algos.js?v=20261214b";
+import { PROJECTS } from "./original-projects.js?v=20261214b";
 
 // Practice tasks. Each task is a Paper 2 question whose answer can be judged by running it.
 // `cases` supply setup code before the student's answer and a check block after it.
