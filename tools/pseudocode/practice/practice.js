@@ -1,11 +1,11 @@
-import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261217d";
-import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261217d";
-import { GOLDENS } from "../js/practice/goldens.js?v=20261217d";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261217d";
-import { dialectOf } from "../js/dialect.js?v=20261217d";
-import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261217d";
-import { renderReferenceInto } from "../js/reference-view.js?v=20261217d";
-import { caseRow } from "../js/practice/case-view.js?v=20261217d";
+import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261217e";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261217e";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261217e";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261217e";
+import { dialectOf } from "../js/dialect.js?v=20261217e";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261217e";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261217e";
+import { caseRow } from "../js/practice/case-view.js?v=20261217e";
 
 const el = (id) => document.getElementById(id);
 const dom = {

@@ -4878,7 +4878,7 @@ CLOSEFILE "NewStock.txt"`,
       "Write pseudocode for module `Report_1()`.",
       "Your module must open and close `Stock.txt` itself.",
       "",
-      "为便于自动判分,请严格按示例输出(不留空行):标题 `Report for Supplier: <code>`,表头 `Item        Description`,每项 `<ItemNum>        <Description>`,最后 `Number of items listed: <n>`。",
+      "为便于自动判分,请严格按示例输出(不留空行):标题 `Report for Supplier: <SupplierCode>`,表头 `Item        Description`,每项 `<ItemNum>        <Description>`,最后 `Number of items listed: <n>`。",
     ].join("\n"),
     model: `PROCEDURE Report_1(Supp : STRING)
     DECLARE Count : INTEGER
