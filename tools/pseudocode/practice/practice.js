@@ -1,11 +1,11 @@
-import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261217b";
-import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261217b";
-import { GOLDENS } from "../js/practice/goldens.js?v=20261217b";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261217b";
-import { dialectOf } from "../js/dialect.js?v=20261217b";
-import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261217b";
-import { renderReferenceInto } from "../js/reference-view.js?v=20261217b";
-import { caseRow } from "../js/practice/case-view.js?v=20261217b";
+import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261217d";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261217d";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261217d";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261217d";
+import { dialectOf } from "../js/dialect.js?v=20261217d";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261217d";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261217d";
+import { caseRow } from "../js/practice/case-view.js?v=20261217d";
 
 const el = (id) => document.getElementById(id);
 const dom = {
@@ -166,8 +166,29 @@ function buildTable(rows) {
 function looksLikeData(line) {
   const text = line.trim();
   if (!text || text.length > 24) return false;
+  if (/^[\d\s.,:;*#=+\-]+$/.test(text) && !/\.$/.test(text)) return true;
   if (/\s/.test(text)) return false;
+  // A wrapped plain word ("suitable / message") is prose, not data.
+  if (/^[a-z]+[.,;:]?$/.test(text)) return false;
   return !/[.,;:!?]$/.test(text);
+}
+
+// A sample line made only of inline-code spans, e.g. `MyOutput("cat", TRUE)`
+// or `10 : Invalid identifier name`; consecutive ones are separate lines of
+// output or calls and must not be run together.
+function isPureInlineCode(line) {
+  const text = line.trim();
+  return /^(`[^`]+`\s*)+$/.test(text) || /^`[^`]+`[.,;:]?$/.test(text);
+}
+
+// Labelled sample lines: "Before: `...`" / "After: `...`".
+function isLabelledSample(line) {
+  return /^(Before|After|Input|Output|Example)\b[^`]*:/i.test(line.trim());
+}
+
+// Numbered steps written as prose ("step 1 – ...").
+function isStepLabel(line) {
+  return /^step\s+\d+\s*[–—-]/i.test(line.trim());
 }
 
 function joinSoft(lines) {
@@ -176,12 +197,47 @@ function joinSoft(lines) {
     const line = lines[i].trim();
     if (i > 0) {
       const previous = lines[i - 1].trim();
-      const keepBreak = previous.endsWith(":") || looksLikeData(previous) || looksLikeData(line);
+      const keepBreak = previous.endsWith(":")
+        || looksLikeData(previous)
+        || looksLikeData(line)
+        || (isPureInlineCode(previous) && isPureInlineCode(line))
+        || (isLabelledSample(previous) && isLabelledSample(line))
+        || isStepLabel(line);
       out += keepBreak ? "\n" : " ";
     }
     out += line;
   }
   return out;
+}
+
+// Bullets can wrap onto indented continuation lines and hold nested bullets.
+function parseBullets(lines, i) {
+  const list = document.createElement("ul");
+  while (i < lines.length && isBullet(lines[i])) {
+    const indent = lines[i].match(/^\s*/)[0].length;
+    const itemLines = [lines[i].replace(/^\s*[-*]\s+/, "")];
+    i += 1;
+    let nested = null;
+    while (i < lines.length) {
+      const next = lines[i];
+      if (next.trim() === "" || /^\s*```/.test(next)) break;
+      const nextIndent = next.match(/^\s*/)[0].length;
+      if (nextIndent <= indent) break;
+      if (isBullet(next)) {
+        const [sub, after] = parseBullets(lines, i);
+        nested = sub;
+        i = after;
+        continue;
+      }
+      itemLines.push(next.replace(/^\s+/, ""));
+      i += 1;
+    }
+    const li = document.createElement("li");
+    li.appendChild(renderInline(joinSoft(itemLines)));
+    if (nested) li.appendChild(nested);
+    list.appendChild(li);
+  }
+  return [list, i];
 }
 
 function renderPrompt(text) {
@@ -208,30 +264,34 @@ function renderPrompt(text) {
       continue;
     }
     if (isBullet(line)) {
-      const list = document.createElement("ul");
-      while (i < lines.length && isBullet(lines[i])) {
-        const li = document.createElement("li");
-        li.appendChild(renderInline(lines[i].replace(/^\s*[-*]\s+/, "")));
-        list.appendChild(li);
-        i += 1;
-      }
+      const [list, after] = parseBullets(lines, i);
       fragment.appendChild(list);
+      i = after;
       continue;
     }
     if (isNumbered(line)) {
       const list = document.createElement("ol");
       while (i < lines.length && isNumbered(lines[i])) {
-        const li = document.createElement("li");
-        li.appendChild(renderInline(lines[i].replace(/^\s*\d+\.\s+/, "")));
-        list.appendChild(li);
+        const indent = lines[i].match(/^\s*/)[0].length;
+        const itemLines = [lines[i].replace(/^\s*\d+\.\s+/, "")];
         i += 1;
+        while (i < lines.length) {
+          const next = lines[i];
+          if (next.trim() === "" || /^\s*```/.test(next) || isNumbered(next) || isBullet(next)) break;
+          if (next.match(/^\s*/)[0].length <= indent) break;
+          itemLines.push(next.replace(/^\s+/, ""));
+          i += 1;
+        }
+        const li = document.createElement("li");
+        li.appendChild(renderInline(joinSoft(itemLines)));
+        list.appendChild(li);
       }
       fragment.appendChild(list);
       continue;
     }
     if (line.trim() === "") { i += 1; continue; }
     const paragraph = [];
-    while (i < lines.length && lines[i].trim() !== "" && !isTableRow(lines[i]) && !isBullet(lines[i]) && !isNumbered(lines[i])) {
+    while (i < lines.length && lines[i].trim() !== "" && !isTableRow(lines[i]) && !isBullet(lines[i]) && !isNumbered(lines[i]) && !/^\s*```/.test(lines[i])) {
       paragraph.push(lines[i]);
       i += 1;
     }
