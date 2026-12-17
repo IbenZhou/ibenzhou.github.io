@@ -7,7 +7,7 @@
 <meta name="description" content="按难度分类的 9618 Paper 2 伪代码真题练习,写完直接判分。">
 <!-- Cloudflare caches css/js for 4 hours: bump ?v= on these links and on the
      module imports they reach whenever you deploy. -->
-<link rel="stylesheet" href="practice.css?v=20261214b">
+<link rel="stylesheet" href="practice.css?v=20261217b">
 </head>
 <body>
 <header class="bar">
@@ -50,14 +50,17 @@
     </div>
 
     <div id="task" class="task" hidden>
-      <div class="task-card">
+      <div class="task-card" id="task-card">
         <div class="task-head">
           <h2 id="task-title"></h2>
           <span id="task-meta" class="task-meta"></span>
+          <button id="task-toggle" class="fold-btn" aria-expanded="true" aria-controls="task-body">收起题目</button>
         </div>
-        <p id="task-requirement" class="requirement"></p>
-        <div id="task-prompt" class="prompt"></div>
-        <div id="task-files" class="task-files" hidden></div>
+        <div id="task-body" class="task-body">
+          <p id="task-requirement" class="requirement"></p>
+          <div id="task-prompt" class="prompt"></div>
+          <div id="task-files" class="task-files" hidden></div>
+        </div>
       </div>
 
       <div class="work-row">
@@ -69,10 +72,15 @@
         <button id="check" class="primary">检查</button>
         <button id="clear">清空</button>
         <span id="verdict" class="verdict"></span>
-        <button id="show-answer" hidden>查看参考答案</button>
+        <span class="actions-right">
+          <button id="show-answer" hidden>查看参考答案</button>
+          <button id="result-toggle" class="fold-btn" hidden aria-expanded="true" aria-controls="cases">收起结果</button>
+        </span>
       </div>
 
-      <ul id="cases" class="cases"></ul>
+      <div id="cases-area" class="cases-area">
+        <ul id="cases" class="cases"></ul>
+      </div>
     </div>
 
     <aside id="reference" class="ref-drawer" hidden aria-label="伪代码 Reference">
@@ -86,6 +94,6 @@
 </main>
 
 <script src="../vendor/monaco/vs/loader.js"></script>
-<script type="module" src="practice.js?v=20261214b"></script>
+<script type="module" src="practice.js?v=20261217b"></script>
 </body>
 </html>

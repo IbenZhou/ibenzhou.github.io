@@ -1,11 +1,11 @@
-import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261214b";
-import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261214b";
-import { GOLDENS } from "../js/practice/goldens.js?v=20261214b";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261214b";
-import { dialectOf } from "../js/dialect.js?v=20261214b";
-import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261214b";
-import { renderReferenceInto } from "../js/reference-view.js?v=20261214b";
-import { caseRow } from "../js/practice/case-view.js?v=20261214b";
+import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261217b";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261217b";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261217b";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261217b";
+import { dialectOf } from "../js/dialect.js?v=20261217b";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261217b";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261217b";
+import { caseRow } from "../js/practice/case-view.js?v=20261217b";
 
 const el = (id) => document.getElementById(id);
 const dom = {
@@ -17,6 +17,8 @@ const dom = {
   taskFiles: el("task-files"),
   showAnswer: el("show-answer"), editor: el("editor"), check: el("check"), clear: el("clear"),
   verdict: el("verdict"), cases: el("cases"),
+  taskCard: el("task-card"), taskToggle: el("task-toggle"),
+  casesArea: el("cases-area"), resultToggle: el("result-toggle"),
   split: el("split"), sidebarToggle: el("sidebar-toggle"),
   fontIn: el("font-in"), fontOut: el("font-out"), fontPx: el("font-px"),
   referenceToggle: el("reference-toggle"), reference: el("reference"),
@@ -30,6 +32,8 @@ const STORE = {
   theme: "pseudocode9618.theme",
   fontSize: "pseudocode9618.practice.fontSize",
   sidebar: "pseudocode9618.practice.sidebar",
+  taskFolded: "pseudocode9618.practice.taskFolded",
+  resultFolded: "pseudocode9618.practice.resultFolded",
 };
 
 const ORDER = new Map(
@@ -37,9 +41,19 @@ const ORDER = new Map(
     .sort((a, b) => a.difficulty - b.difficulty || a.id.localeCompare(b.id))
     .map((task, index) => [task.id, index + 1]),
 );
-const state = { current: null, solved: readSolved(), wrong: readWrong(), wrongOnly: false, sidebar: readSidebar() };
+const state = {
+  current: null, solved: readSolved(), wrong: readWrong(), wrongOnly: false, sidebar: readSidebar(),
+  taskFolded: readFlag(STORE.taskFolded), resultFolded: readFlag(STORE.resultFolded),
+};
 let editor = null;
 let model = null;
+
+function readFlag(key) {
+  try { return localStorage.getItem(key) === "1"; } catch { return false; }
+}
+function saveFlag(key, value) {
+  try { localStorage.setItem(key, value ? "1" : "0"); } catch { /* private mode */ }
+}
 
 function readWrong() {
   try { return JSON.parse(localStorage.getItem(STORE.wrong) || "{}"); } catch { return {}; }
@@ -313,6 +327,52 @@ function wireSidebar() {
   });
 }
 
+/* ------------------------------------------------------- foldable panes */
+
+// Both panes remember being folded: a long prompt is dealt with by folding it
+// once and moving on, and the result list follows the same idea. Folding only
+// hides content — the state that produced it stays in the DOM, so unfolding
+// shows the same rows without re-running the check.
+function applyTaskFold() {
+  dom.taskCard.classList.toggle("folded", state.taskFolded);
+  dom.taskToggle.setAttribute("aria-expanded", String(!state.taskFolded));
+  dom.taskToggle.textContent = state.taskFolded ? "展开题目" : "收起题目";
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+function applyResultFold() {
+  dom.casesArea.classList.toggle("folded", state.resultFolded);
+  dom.resultToggle.setAttribute("aria-expanded", String(!state.resultFolded));
+  dom.resultToggle.textContent = state.resultFolded ? "展开结果" : "收起结果";
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+function hasResults() {
+  return dom.cases.children.length > 0 || dom.verdict.textContent.trim().length > 0;
+}
+
+function syncResults() {
+  const shown = hasResults();
+  dom.casesArea.hidden = !shown;
+  dom.resultToggle.hidden = !shown;
+  applyResultFold();
+}
+
+function wireFolds() {
+  applyTaskFold();
+  applyResultFold();
+  dom.taskToggle.addEventListener("click", () => {
+    state.taskFolded = !state.taskFolded;
+    saveFlag(STORE.taskFolded, state.taskFolded);
+    applyTaskFold();
+  });
+  dom.resultToggle.addEventListener("click", () => {
+    state.resultFolded = !state.resultFolded;
+    saveFlag(STORE.resultFolded, state.resultFolded);
+    applyResultFold();
+  });
+}
+
 /* ---------------------------------------------------------- reference */
 
 function renderReference() {
@@ -448,9 +508,11 @@ function select(id) {
   dom.verdict.textContent = "";
   dom.verdict.className = "verdict";
   dom.cases.textContent = "";
+  syncResults();
   renderTaskFiles(task.files || (task.cases[0] && task.cases[0].files));
   model.setValue(localStorage.getItem(STORE.draft(task.id)) || "");
   renderList();
+  applyTaskFold();
   const url = new URL(location.href);
   url.searchParams.set("task", task.id);
   history.replaceState(null, "", url);
@@ -485,6 +547,7 @@ function check() {
     dom.verdict.className = "verdict bad";
     dom.cases.textContent = "";
     lockAnswer();
+    syncResults();
     return;
   }
 
@@ -496,6 +559,7 @@ function check() {
     lockAnswer();
     if (attempted) recordWrong(task.id);
     renderList();
+    syncResults();
     return;
   }
 
@@ -507,6 +571,7 @@ function check() {
     lockAnswer();
     if (attempted) recordWrong(task.id);
     renderList();
+    syncResults();
     return;
   }
 
@@ -543,6 +608,7 @@ function check() {
   dom.verdict.className = `verdict ${all ? "ok" : "bad"}`;
   if (all) markSolved(task.id);
   renderList();
+  syncResults();
 }
 
 function boot() {
@@ -566,6 +632,7 @@ function boot() {
 
   wireFontSize();
   wireSidebar();
+  wireFolds();
   wireReference();
   renderList();
 
