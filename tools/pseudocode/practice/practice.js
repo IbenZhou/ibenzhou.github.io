@@ -1,11 +1,11 @@
-import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261217e";
-import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261217e";
-import { GOLDENS } from "../js/practice/goldens.js?v=20261217e";
-import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261217e";
-import { dialectOf } from "../js/dialect.js?v=20261217e";
-import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261217e";
-import { renderReferenceInto } from "../js/reference-view.js?v=20261217e";
-import { caseRow } from "../js/practice/case-view.js?v=20261217e";
+import { TASKS, taskById, buildProgram } from "../js/practice/tasks.js?v=20261220a";
+import { checkSignature, runCase, needsRandomCall } from "../js/practice/judge.js?v=20261220a";
+import { GOLDENS } from "../js/practice/goldens.js?v=20261220a";
+import { defineThemes, registerLanguage, registerCompletion } from "../js/language.js?v=20261220a";
+import { dialectOf } from "../js/dialect.js?v=20261220a";
+import { clampFont, readFontSize, accumulateZoom } from "../js/font-zoom.js?v=20261220a";
+import { renderReferenceInto } from "../js/reference-view.js?v=20261220a";
+import { caseRow } from "../js/practice/case-view.js?v=20261220a";
 
 const el = (id) => document.getElementById(id);
 const dom = {
@@ -19,6 +19,9 @@ const dom = {
   verdict: el("verdict"), cases: el("cases"),
   taskCard: el("task-card"), taskToggle: el("task-toggle"),
   casesArea: el("cases-area"), resultToggle: el("result-toggle"),
+  resizer: el("pane-resizer"),
+  taskHead: document.querySelector("#task-card .task-head"),
+  actions: document.querySelector("#task .actions"),
   split: el("split"), sidebarToggle: el("sidebar-toggle"),
   fontIn: el("font-in"), fontOut: el("font-out"), fontPx: el("font-px"),
   referenceToggle: el("reference-toggle"), reference: el("reference"),
@@ -34,6 +37,7 @@ const STORE = {
   sidebar: "pseudocode9618.practice.sidebar",
   taskFolded: "pseudocode9618.practice.taskFolded",
   resultFolded: "pseudocode9618.practice.resultFolded",
+  splitRatio: "pseudocode9618.practice.splitRatio",
 };
 
 const ORDER = new Map(
@@ -44,6 +48,7 @@ const ORDER = new Map(
 const state = {
   current: null, solved: readSolved(), wrong: readWrong(), wrongOnly: false, sidebar: readSidebar(),
   taskFolded: readFlag(STORE.taskFolded), resultFolded: readFlag(STORE.resultFolded),
+  splitRatio: readSplitRatio(),
 };
 let editor = null;
 let model = null;
@@ -53,6 +58,19 @@ function readFlag(key) {
 }
 function saveFlag(key, value) {
   try { localStorage.setItem(key, value ? "1" : "0"); } catch { /* private mode */ }
+}
+
+function readSplitRatio() {
+  try {
+    const value = parseFloat(localStorage.getItem(STORE.splitRatio) || "");
+    return Number.isFinite(value) && value > 0.05 && value < 0.95 ? value : null;
+  } catch { return null; }
+}
+function saveSplit(ratio) {
+  try {
+    if (ratio === null) localStorage.removeItem(STORE.splitRatio);
+    else localStorage.setItem(STORE.splitRatio, String(ratio));
+  } catch { /* private mode */ }
 }
 
 function readWrong() {
@@ -397,6 +415,7 @@ function applyTaskFold() {
   dom.taskCard.classList.toggle("folded", state.taskFolded);
   dom.taskToggle.setAttribute("aria-expanded", String(!state.taskFolded));
   dom.taskToggle.textContent = state.taskFolded ? "展开题目" : "收起题目";
+  clampAndApplySplit();
   if (editor) requestAnimationFrame(() => editor.layout());
 }
 
@@ -404,6 +423,7 @@ function applyResultFold() {
   dom.casesArea.classList.toggle("folded", state.resultFolded);
   dom.resultToggle.setAttribute("aria-expanded", String(!state.resultFolded));
   dom.resultToggle.textContent = state.resultFolded ? "展开结果" : "收起结果";
+  clampAndApplySplit();
   if (editor) requestAnimationFrame(() => editor.layout());
 }
 
@@ -431,6 +451,118 @@ function wireFolds() {
     saveFlag(STORE.resultFolded, state.resultFolded);
     applyResultFold();
   });
+}
+
+/* ------------------------------------------------------- draggable split */
+
+// The prompt card and the editor row share the space left over by the action
+// bar and the result panel. Dragging the handle stores their ratio; flex-grow
+// then keeps that ratio when the window resizes or the result panel folds.
+const MIN_TASK_HEIGHT = 72;
+const MIN_WORK_HEIGHT = 180;
+
+function splitAvailable() {
+  if (!dom.task || dom.task.hidden) return 0;
+  return dom.task.clientHeight
+    - dom.actions.offsetHeight
+    - dom.casesArea.offsetHeight
+    - dom.resizer.offsetHeight;
+}
+
+function splitBounds(avail) {
+  const headHeight = dom.taskHead ? dom.taskHead.offsetHeight : 0;
+  const minTask = Math.min(avail, Math.max(MIN_TASK_HEIGHT, headHeight + 20));
+  const maxTask = Math.max(minTask, avail - MIN_WORK_HEIGHT);
+  return { minTask, maxTask };
+}
+
+function applySplit(ratio) {
+  dom.task.classList.add("custom-split");
+  dom.task.style.setProperty("--task-grow", String(ratio));
+  dom.task.style.setProperty("--work-grow", String(1 - ratio));
+  dom.resizer.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+// Keep the stored ratio as the preference; only the rendered ratio is clamped,
+// so folding/unfolding the result panel or resizing the window restores the
+// student's split as soon as there is room for it again.
+function clampAndApplySplit() {
+  if (state.splitRatio === null) return;
+  if (dom.task.hidden || dom.taskCard.classList.contains("folded")) return;
+  const avail = splitAvailable();
+  if (avail <= 0) return;
+  const { minTask, maxTask } = splitBounds(avail);
+  const height = Math.min(maxTask, Math.max(minTask, state.splitRatio * avail));
+  applySplit(height / avail);
+}
+
+function resetSplit() {
+  state.splitRatio = null;
+  saveSplit(null);
+  dom.task.classList.remove("custom-split");
+  dom.task.style.removeProperty("--task-grow");
+  dom.task.style.removeProperty("--work-grow");
+  dom.resizer.removeAttribute("aria-valuenow");
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+function wireResizer() {
+  const handle = dom.resizer;
+  let drag = null;
+
+  const finish = (event) => {
+    if (!drag) return;
+    drag = null;
+    handle.classList.remove("dragging");
+    document.body.classList.remove("resizing");
+    if (event && handle.hasPointerCapture && handle.hasPointerCapture(event.pointerId)) {
+      handle.releasePointerCapture(event.pointerId);
+    }
+    saveSplit(state.splitRatio);
+  };
+
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (dom.task.hidden || dom.taskCard.classList.contains("folded")) return;
+    const avail = splitAvailable();
+    if (avail <= 0) return;
+    event.preventDefault();
+    drag = { y: event.clientY, startH: dom.taskCard.offsetHeight, avail };
+    handle.classList.add("dragging");
+    document.body.classList.add("resizing");
+    handle.setPointerCapture(event.pointerId);
+  });
+
+  handle.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const { minTask, maxTask } = splitBounds(drag.avail);
+    const next = Math.min(maxTask, Math.max(minTask, drag.startH + event.clientY - drag.y));
+    state.splitRatio = next / drag.avail;
+    applySplit(state.splitRatio);
+  });
+
+  handle.addEventListener("pointerup", finish);
+  handle.addEventListener("pointercancel", finish);
+  handle.addEventListener("dblclick", resetSplit);
+
+  handle.addEventListener("keydown", (event) => {
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+    const avail = splitAvailable();
+    if (avail <= 0) return;
+    const { minTask, maxTask } = splitBounds(avail);
+    const current = dom.taskCard.offsetHeight;
+    const next = event.key === "ArrowUp" ? current - 24
+      : event.key === "ArrowDown" ? current + 24
+      : event.key === "Home" ? minTask : maxTask;
+    state.splitRatio = Math.min(maxTask, Math.max(minTask, next)) / avail;
+    saveSplit(state.splitRatio);
+    applySplit(state.splitRatio);
+    event.preventDefault();
+  });
+
+  window.addEventListener("resize", () => clampAndApplySplit());
+  if (state.splitRatio !== null) clampAndApplySplit();
 }
 
 /* ---------------------------------------------------------- reference */
@@ -693,6 +825,7 @@ function boot() {
   wireFontSize();
   wireSidebar();
   wireFolds();
+  wireResizer();
   wireReference();
   renderList();
 

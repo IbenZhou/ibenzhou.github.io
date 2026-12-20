@@ -118,6 +118,30 @@ button.active { background: var(--accent); border-color: var(--accent); color: #
 .task-card.folded { max-height: none; }
 .task-card.folded .task-body { display: none; }
 .task-card.folded .task-head { padding-bottom: 12px; }
+
+/* Draggable divider between the prompt card and the editor row. Once the
+   student has dragged it, both areas grow/shrink by the same ratio (the
+   flex-grow numbers), so the split also holds when the window or the result
+   panel changes the space available. */
+.pane-resizer {
+  flex: 0 0 10px; display: flex; align-items: center; justify-content: center;
+  cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+  outline: none;
+}
+.pane-resizer::after {
+  content: ""; width: 42px; height: 3px; border-radius: 2px;
+  background: var(--line); transition: background .12s ease, width .12s ease;
+}
+.pane-resizer:hover::after, .pane-resizer:focus-visible::after, .pane-resizer.dragging::after {
+  background: var(--accent); width: 60px;
+}
+.task-card.folded + .pane-resizer { display: none; }
+.task.custom-split .task-card:not(.folded) {
+  flex: var(--task-grow, 1) 1 0; max-height: none;
+}
+.task.custom-split .work-row { flex: var(--work-grow, 1) 1 0; }
+body.resizing { cursor: ns-resize; user-select: none; -webkit-user-select: none; }
+
 .task-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 14px 18px 6px; }
 .task-body { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 18px 8px; }
 .fold-btn { margin-left: auto; font-size: 12px; padding: 2px 8px; color: var(--fg-dim); }

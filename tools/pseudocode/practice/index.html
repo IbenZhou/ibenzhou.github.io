@@ -7,7 +7,7 @@
 <meta name="description" content="按难度分类的 9618 Paper 2 伪代码真题练习,写完直接判分。">
 <!-- Cloudflare caches css/js for 4 hours: bump ?v= on these links and on the
      module imports they reach whenever you deploy. -->
-<link rel="stylesheet" href="practice.css?v=20261217e">
+<link rel="stylesheet" href="practice.css?v=20261220a">
 </head>
 <body>
 <header class="bar">
@@ -63,6 +63,10 @@
         </div>
       </div>
 
+      <div id="pane-resizer" class="pane-resizer" role="separator" aria-orientation="horizontal"
+           aria-label="上下拖动调整题目区与代码区的高度" aria-valuemin="0" aria-valuemax="100"
+           tabindex="0" title="上下拖动调整题目区与代码区的高度，双击恢复默认"></div>
+
       <div class="work-row">
         <div id="editor"></div>
         <pre id="task-answer" class="answer" hidden></pre>
@@ -94,6 +98,6 @@
 </main>
 
 <script src="../vendor/monaco/vs/loader.js"></script>
-<script type="module" src="practice.js?v=20261217e"></script>
+<script type="module" src="practice.js?v=20261220a"></script>
 </body>
 </html>
