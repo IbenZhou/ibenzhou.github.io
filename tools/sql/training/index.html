@@ -6,14 +6,14 @@
 <title>9618 SQL Training Ground &middot; Cambridge International AS &amp; A Level Computer Science</title>
 <meta name="description" content="Practise every 9618 8.3 SQL construct: 81 questions mixing past-paper clones with syllabus fill-ins, graded by difficulty and checked against a real Postgres database in the browser.">
 <!-- Cloudflare caches css/js for 4 hours: bump ?v= on these two links whenever you deploy. -->
-<link rel="stylesheet" href="../css/sql-editor.css?v=20261121c">
+<link rel="stylesheet" href="../css/sql-editor.css?v=20261221a">
 </head>
 <body>
 <header class="bar">
+  <button id="sidebar-toggle" class="icon" title="显示或隐藏题目列表" aria-label="显示或隐藏题目列表" aria-expanded="true" aria-controls="task-list-pane">☰</button>
   <a class="brand" href="../../">iben.fun<span class="crumb"> / 器 / SQL 训练场</span></a>
 
   <span id="progress" class="badge" title="Completed questions are remembered on this device">0 / 0 已完成</span>
-  <button id="wrong" title="Only show the questions you got wrong">错题本</button>
   <button id="reset-progress" title="Clear the solved marks and the wrong-answer book remembered on this device">重置进度</button>
 
   <div class="run-group">
@@ -29,12 +29,18 @@
     <span id="font-px" class="font-px" aria-live="off">14px</span>
     <button id="font-in" title="Bigger (Ctrl/Cmd + scroll up)" aria-label="Increase font size">A+</button>
   </div>
+  <button id="reference-toggle" title="按语法分组查阅 SQL 关键字" aria-expanded="false" aria-controls="reference">Reference</button>
   <a class="linkbtn" href="../" title="Back to the free SQL editor">编辑器</a>
   <button id="theme" title="Toggle light or dark">&#9681;</button>
 </header>
 
 <main class="train">
-  <aside class="task-list">
+  <aside class="task-list" id="task-list-pane">
+    <div class="scope" role="tablist" aria-label="题目范围">
+      <button id="tab-all" class="tab" role="tab" aria-selected="true">全部题目</button>
+      <button id="tab-wrong" class="tab" role="tab" aria-selected="false">错题本<span id="wrong-count" class="badge" hidden></span></button>
+    </div>
+    <p id="list-hint" class="list-hint" hidden></p>
     <div id="list" aria-label="Questions by difficulty"></div>
     <p id="list-note" class="list-note" hidden></p>
   </aside>
@@ -44,18 +50,39 @@
       <div class="taskcard-head">
         <h2 id="task-title">Loading questions&#8230;</h2>
         <span id="task-meta" class="task-meta"></span>
+        <button id="task-toggle" class="fold-btn" aria-expanded="true" aria-controls="task-body">收起题目</button>
       </div>
-      <p id="task-prompt" class="task-prompt"></p>
-      <pre id="task-schema" class="task-schema" hidden></pre>
+      <div id="task-body" class="task-body">
+        <div id="task-prompt" class="task-prompt"></div>
+        <pre id="task-schema" class="task-schema" hidden></pre>
+      </div>
     </div>
+
+    <div id="pane-resizer" class="pane-resizer" role="separator" aria-orientation="horizontal"
+         aria-label="上下拖动调整题目区与代码区的高度" aria-valuemin="0" aria-valuemax="100"
+         tabindex="0" title="上下拖动调整题目区与代码区的高度，双击恢复默认"></div>
 
     <div id="editor" aria-label="SQL editor"></div>
     <div id="diagnostics" class="diagnostics" aria-live="polite"></div>
+
+    <aside id="reference" class="ref-drawer" hidden aria-label="SQL Reference">
+      <div class="ref-head">
+        <strong>Reference · 9618 SQL</strong>
+        <button id="reference-close" class="icon" aria-label="关闭 Reference">✕</button>
+      </div>
+      <div id="reference-body" class="ref-body"></div>
+    </aside>
   </section>
 
   <aside class="pane side-pane">
-    <div id="verdict" class="verdict" hidden></div>
-    <div id="results" class="results" aria-live="polite"></div>
+    <div class="side-head">
+      <span class="side-title">Output · 结果</span>
+      <button id="result-toggle" class="fold-btn" hidden aria-expanded="true" aria-controls="result-body">收起结果</button>
+    </div>
+    <div id="result-body">
+      <div id="verdict" class="verdict" hidden></div>
+      <div id="results" class="results" aria-live="polite"></div>
+    </div>
     <div id="tree" class="tree" hidden></div>
   </aside>
 </main>
@@ -69,6 +96,6 @@
 </div>
 
 <script src="../vendor/monaco/vs/loader.js"></script>
-<script type="module" src="../js/training.js?v=20261121c"></script>
+<script type="module" src="../js/training.js?v=20261221a"></script>
 </body>
 </html>

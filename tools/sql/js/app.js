@@ -1,12 +1,12 @@
 import * as engine from './engine.js';
 import { police } from './policing.js';
-import { checkAnswer } from './checker.js';
+import { checkAnswer } from './checker.js?v=20261221a';
 import { registerLanguage, splitStatements } from './lexicon.js';
 import { loadTasks, browserRead } from './tasks.js';
 import { GROUPS, ENTRIES } from './reference.js';
 import { formatValue } from './format.js';
-import { renderPrompt } from './prompt.js';
-import * as store from './storage.js';
+import { renderPrompt } from './prompt.js?v=20261221a';
+import * as store from './storage.js?v=20261221a';
 import { clampFont, accumulateZoom } from './font-zoom.js';
 
 const $ = (id) => document.getElementById(id);

@@ -62,6 +62,15 @@ export function saveFontSize(px) {
   set('fontSize', String(Math.round(px)));
 }
 
+// Small preferences shared by the training ground chrome (sidebar, folds, split).
+export function loadPref(key) {
+  return get(`pref.${key}`);
+}
+
+export function savePref(key, value) {
+  set(`pref.${key}`, value === null || value === undefined ? '' : String(value));
+}
+
 export function loadDoneList() {
   try {
     const raw = JSON.parse(get('training.done') || '[]');
@@ -81,7 +90,7 @@ export function clearDone() {
   set('training.done', '[]');
 }
 
-// The wrong-answer book: { [taskId]: { attempts, last } }, never uploaded.
+// The wrong-answer book: { [taskId]: { attempts, last, resolved, fixedAt } }, never uploaded.
 export function loadWrongBook() {
   try {
     const raw = JSON.parse(get('training.wrong') || '{}');
@@ -92,6 +101,8 @@ export function loadWrongBook() {
       book[id] = {
         attempts: Number.isFinite(entry.attempts) ? entry.attempts : 1,
         last: Number.isFinite(entry.last) ? entry.last : 0,
+        resolved: entry.resolved === true,
+        ...(Number.isFinite(entry.fixedAt) ? { fixedAt: entry.fixedAt } : {}),
       };
     }
     return book;
@@ -107,7 +118,26 @@ export function saveWrongBook(book) {
 export function recordWrong(id) {
   const book = loadWrongBook();
   const previous = book[id];
-  book[id] = { attempts: (previous ? previous.attempts : 0) + 1, last: Date.now() };
+  // Once a question has been answered correctly its tick is sticky: a later
+  // experimental submission is not the same thing as never having solved it.
+  book[id] = {
+    attempts: (previous ? previous.attempts : 0) + 1,
+    last: Date.now(),
+    resolved: previous ? previous.resolved === true : false,
+    ...(previous && previous.fixedAt ? { fixedAt: previous.fixedAt } : {}),
+  };
+  saveWrongBook(book);
+  return book;
+}
+
+// Passing keeps the entry: a mistake worth reviewing stays worth reviewing even
+// after it is fixed, so only the student removes it.
+export function markCorrected(id) {
+  const book = loadWrongBook();
+  const entry = book[id];
+  if (entry === undefined || entry.resolved) return book;
+  entry.resolved = true;
+  entry.fixedAt = Date.now();
   saveWrongBook(book);
   return book;
 }

@@ -1,13 +1,15 @@
 import * as engine from './engine.js';
 import { police } from './policing.js';
-import { checkAnswer } from './checker.js';
+import { checkAnswer } from './checker.js?v=20261221a';
 import { registerLanguage, splitStatements } from './lexicon.js';
 import { loadTasks } from './tasks.js';
 import { formatValue } from './format.js';
-import { renderPrompt } from './prompt.js';
-// Versioned import: Cloudflare caches modules for 4 hours, and this deploy changes
-// storage.js. Bump this query together with the ?v= stamps in the HTML.
-import * as store from './storage.js?v=20261121c';
+import { GROUPS, ENTRIES } from './reference.js';
+import { renderPrompt } from './prompt.js?v=20261221a';
+// Versioned imports: Cloudflare caches modules for 4 hours, and this deploy changes
+// prompt.js, storage.js and checker.js. Bump these queries together with the ?v=
+// stamps in the HTML.
+import * as store from './storage.js?v=20261221a';
 import { clampFont, accumulateZoom } from './font-zoom.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +30,10 @@ let done = new Set(store.loadDoneList());
 let wrongBook = store.loadWrongBook();
 let wrongOnly = false;
 let order = new Map();
+let sidebarShown = store.loadPref('training.sidebar') !== 'hidden';
+let taskFolded = store.loadPref('training.taskFolded') === '1';
+let resultFolded = store.loadPref('training.resultFolded') === '1';
+let splitRatio = readSplitRatio();
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -60,6 +66,15 @@ function bufferKey(task) {
   return `training.${task.id}`;
 }
 
+function readSplitRatio() {
+  const value = parseFloat(store.loadPref('training.splitRatio') || '');
+  return Number.isFinite(value) && value > 0.05 && value < 0.95 ? value : null;
+}
+
+function saveSplit(ratio) {
+  store.savePref('training.splitRatio', ratio === null ? null : String(ratio));
+}
+
 /* ---------------------------------------------------------------- list */
 
 const bandIndex = (id) => BANDS.findIndex(b => b.id === id);
@@ -71,14 +86,29 @@ function renderList() {
 
   const visible = sortTasks(tasks).filter(t => !wrongOnly || wrongBook[t.id]);
   const mistakes = Object.keys(wrongBook).length;
-  $('wrong').textContent = mistakes ? `错题本 ${mistakes}` : '错题本';
-  $('wrong').classList.toggle('active', wrongOnly);
+  const open = Object.values(wrongBook).filter(entry => !entry.resolved).length;
+
+  // The scope is a tab pair, not a toggle: "全部题目" and "错题本" are two views of
+  // the same list, so one of them is always on and there is no hidden third state.
+  $('tab-all').classList.toggle('active', !wrongOnly);
+  $('tab-wrong').classList.toggle('active', wrongOnly);
+  $('tab-all').setAttribute('aria-selected', String(!wrongOnly));
+  $('tab-wrong').setAttribute('aria-selected', String(wrongOnly));
+  const badge = $('wrong-count');
+  badge.hidden = mistakes === 0;
+  badge.textContent = String(mistakes);
+  $('tab-wrong').title = mistakes
+    ? `共 ${mistakes} 道错题${open ? `，其中 ${open} 道还没做对` : '，都已做对'}`
+    : '错题本还是空的';
 
   const note = $('list-note');
   note.hidden = !(wrongOnly && visible.length === 0);
   note.textContent = wrongOnly && visible.length === 0
-    ? '错题本是空的。做错的题会自动收进来，通过后自动移出。'
+    ? '错题本是空的。第一次提交做错就会收进来，做对之后会留在这里，由你自己删。'
     : '';
+  const hint = $('list-hint');
+  hint.hidden = !(wrongOnly && visible.length > 0);
+  hint.textContent = '做对的题不会自动移出，点右侧 ✕ 自己删。';
 
   for (const band of BANDS) {
     const group = visible.filter(t => t.difficulty === band.id);
@@ -89,16 +119,33 @@ function renderList() {
     box.append(head);
 
     for (const task of group) {
-      const btn = el('button', `task-item${task.id === current?.id ? ' active' : ''}${done.has(task.id) ? ' passed' : ''}`);
+      const wrong = wrongBook[task.id];
+      const wrongState = wrong ? (wrong.resolved ? 'corrected' : 'open') : 'none';
+      const btn = el('button', `task-item${task.id === current?.id ? ' active' : ''}${done.has(task.id) ? ' passed' : ''}${wrongState !== 'none' ? ` mistake ${wrongState}` : ''}`);
       btn.type = 'button';
       btn.append(el('span', 'no', String(order.get(task.id) ?? '').padStart(2, '0')));
       const name = el('span', 'name', task.title);
       if (done.has(task.id)) name.append(el('span', 'tick', ' ✓'));
-      const wrong = wrongBook[task.id];
-      name.append(el('span', 'meta', `${task.source} · ${task.marks} marks` + (wrong ? ` · 错题 ×${wrong.attempts}` : '')));
+      name.append(el('span', 'meta', `${task.source} · ${task.marks} marks` + (wrong ? ` · 错题 ×${wrong.attempts}${wrong.resolved ? ' · 已改正' : ''}` : '')));
       btn.append(name);
       btn.addEventListener('click', () => selectTask(task.id));
-      box.append(btn);
+      if (wrong && wrongOnly) {
+        const row = el('div', 'task-row');
+        row.append(btn);
+        const forget = el('button', 'forget', '✕');
+        forget.type = 'button';
+        forget.title = '从错题本移除';
+        forget.setAttribute('aria-label', `从错题本移除 ${task.title}`);
+        forget.addEventListener('click', (event) => {
+          event.stopPropagation();
+          wrongBook = store.clearWrong(task.id);
+          renderList();
+        });
+        row.append(forget);
+        box.append(row);
+      } else {
+        box.append(btn);
+      }
     }
     host.append(box);
   }
@@ -147,6 +194,7 @@ function renderDiagnostics(findings, run) {
   }
 
   host.hidden = host.children.length === 0;
+  clampAndApplySplit();
 }
 
 function renderGrid(container, result) {
@@ -178,6 +226,7 @@ function renderResults(run) {
   host.textContent = '';
   if (!run || !run.results.length) {
     host.append(el('p', 'empty', 'Write your SQL and press Run.'));
+    syncResultFold();
     return;
   }
   for (const r of run.results) {
@@ -191,6 +240,7 @@ function renderResults(run) {
     else box.append(el('p', 'affected', r.error.message));
     host.append(box);
   }
+  syncResultFold();
 }
 
 async function renderTree() {
@@ -216,14 +266,52 @@ async function renderTree() {
   }
 }
 
+function gridText(grid) {
+  if (!grid) return '';
+  const fields = grid.fields ?? [];
+  const rows = grid.rows ?? [];
+  const lines = [];
+  if (fields.length) lines.push(fields.join(' | '));
+  if (rows.length) lines.push(...rows);
+  else lines.push('(no rows)');
+  return lines.join('\n');
+}
+
+function shapeText(shape) {
+  if (!shape || !Array.isArray(shape.columns)) return '';
+  const pk = new Set(shape.primaryKey ?? []);
+  const fks = new Map((shape.foreignKeys ?? []).map(f => [f.column, `${f.table}.${f.column2}`]));
+  return shape.columns.map(c => `${c.name} ${c.type}${c.length ? `(${c.length})` : ''}${pk.has(c.name) ? ' PK' : ''}${fks.has(c.name) ? ` FK→${fks.get(c.name)}` : ''}`).join('\n');
+}
+
+function resultText(value, kind) {
+  if (value == null) return '';
+  if (kind === 'schema') return shapeText(value);
+  if (kind === 'catalog') return Array.isArray(value) ? value.join('\n') : String(value);
+  return gridText(value);
+}
+
+function detailBlock(title, text, tone) {
+  const block = el('div', 'case-block');
+  block.append(el('span', 'case-block-title', title));
+  block.append(el('pre', tone, text));
+  return block;
+}
+
 function renderVerdict(res) {
   const host = $('verdict');
   host.textContent = '';
   host.hidden = false;
   host.className = `verdict ${res.ok ? 'pass' : 'fail'}`;
-  host.append(el('h3', undefined, res.ok ? 'Correct · 答案正确' : `Not yet · ${res.notes.length} issue(s)`));
 
-  if (!res.ok) {
+  let heading;
+  if (res.verdict === 'empty') heading = '编辑器还是空的，先写点 SQL 再检查。';
+  else if (res.ok) heading = 'Correct · 答案正确';
+  else if (res.verdict === 'error') heading = 'Execution error · 运行出错';
+  else heading = `Not yet · ${res.notes.length} issue(s)`;
+  host.append(el('h3', undefined, heading));
+
+  if (!res.ok && res.verdict !== 'empty') {
     const list = el('ul');
     for (const n of res.notes.slice(0, 8)) {
       const li = el('li');
@@ -234,12 +322,244 @@ function renderVerdict(res) {
     }
     host.append(list);
 
+    const kind = current?.check ?? res.kind ?? 'rows';
+    if (res.verdict !== 'error' && res.expected !== undefined) {
+      const actual = resultText(res.student, kind);
+      const expected = resultText(res.expected, kind);
+      if (actual || expected) {
+        const details = el('details', 'case-detail');
+        details.open = true;
+        details.append(el('summary', undefined, '实际 / 预期 · Actual / Expected'));
+        const body = el('div', 'case-body');
+        body.append(detailBlock('实际结果 · Your result', actual, 'bad'));
+        body.append(detailBlock('预期结果 · Expected', expected, 'ok'));
+        details.append(body);
+        host.append(details);
+      }
+    }
+  } else if (res.ok && current?.answer) {
     const reveal = el('button', undefined, '看参考答案 · Show model answer');
     const answer = el('pre', 'task-schema', current.answer);
     answer.hidden = true;
     reveal.addEventListener('click', () => { answer.hidden = !answer.hidden; });
     host.append(reveal, answer);
   }
+
+  syncResultFold();
+}
+
+/* ------------------------------------------------------------ sidebar */
+
+// Collapsing the list hands the full width to the editor; the grid drops to
+// two columns and the pane is removed from the layout instead of merely
+// being emptied, so the editor resizes on its own.
+function applySidebar() {
+  document.querySelector('.train').classList.toggle('list-hidden', !sidebarShown);
+  $('sidebar-toggle').setAttribute('aria-expanded', String(sidebarShown));
+  if (editor) requestAnimationFrame(() => editor.layout());
+  clampAndApplySplit();
+}
+
+function wireSidebar() {
+  applySidebar();
+  $('sidebar-toggle').addEventListener('click', () => {
+    sidebarShown = !sidebarShown;
+    store.savePref('training.sidebar', sidebarShown ? 'shown' : 'hidden');
+    applySidebar();
+  });
+}
+
+/* ------------------------------------------------------- foldable panes */
+
+// Folding hides content only — the state that produced it stays in the DOM, so
+// unfolding shows the same prompt or result without running anything again.
+function applyTaskFold() {
+  $('taskcard').classList.toggle('folded', taskFolded);
+  $('task-toggle').setAttribute('aria-expanded', String(!taskFolded));
+  $('task-toggle').textContent = taskFolded ? '展开题目' : '收起题目';
+  clampAndApplySplit();
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+function hasOutput() {
+  return !$('verdict').hidden || $('results').querySelector('.stmt') !== null;
+}
+
+function applyResultFold() {
+  $('result-body').hidden = resultFolded;
+  $('result-toggle').setAttribute('aria-expanded', String(!resultFolded));
+  $('result-toggle').textContent = resultFolded ? '展开结果' : '收起结果';
+}
+
+function syncResultFold() {
+  $('result-toggle').hidden = !hasOutput();
+  applyResultFold();
+}
+
+function wireFolds() {
+  applyTaskFold();
+  applyResultFold();
+  $('task-toggle').addEventListener('click', () => {
+    taskFolded = !taskFolded;
+    store.savePref('training.taskFolded', taskFolded ? '1' : '0');
+    applyTaskFold();
+  });
+  $('result-toggle').addEventListener('click', () => {
+    resultFolded = !resultFolded;
+    store.savePref('training.resultFolded', resultFolded ? '1' : '0');
+    applyResultFold();
+  });
+}
+
+/* ------------------------------------------------------- draggable split */
+
+// The prompt card and the editor share the space left over by the diagnostics
+// bar. Dragging the handle stores their ratio; flex-grow then keeps that ratio
+// when the window resizes or the prompt card folds.
+const MIN_TASK_HEIGHT = 72;
+const MIN_EDITOR_HEIGHT = 140;
+
+function splitAvailable() {
+  if (!current) return 0;
+  const pane = document.querySelector('.editor-pane');
+  if (!pane) return 0;
+  return pane.clientHeight - $('pane-resizer').offsetHeight - $('diagnostics').offsetHeight;
+}
+
+function splitBounds(avail) {
+  const headHeight = document.querySelector('#taskcard .taskcard-head')?.offsetHeight || 0;
+  const minTask = Math.min(avail, Math.max(MIN_TASK_HEIGHT, headHeight + 20));
+  const maxTask = Math.max(minTask, avail - MIN_EDITOR_HEIGHT);
+  return { minTask, maxTask };
+}
+
+function applySplit(ratio) {
+  const pane = document.querySelector('.editor-pane');
+  pane.classList.add('custom-split');
+  pane.style.setProperty('--task-grow', String(ratio));
+  pane.style.setProperty('--work-grow', String(1 - ratio));
+  $('pane-resizer').setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+// Keep the stored ratio as the preference; only the rendered ratio is clamped,
+// so folding/unfolding or resizing the window restores the student's split as
+// soon as there is room for it again.
+function clampAndApplySplit() {
+  if (splitRatio === null) return;
+  if (!current || $('taskcard').classList.contains('folded')) return;
+  const avail = splitAvailable();
+  if (avail <= 0) return;
+  const { minTask, maxTask } = splitBounds(avail);
+  const height = Math.min(maxTask, Math.max(minTask, splitRatio * avail));
+  applySplit(height / avail);
+}
+
+function resetSplit() {
+  splitRatio = null;
+  saveSplit(null);
+  const pane = document.querySelector('.editor-pane');
+  pane.classList.remove('custom-split');
+  pane.style.removeProperty('--task-grow');
+  pane.style.removeProperty('--work-grow');
+  $('pane-resizer').removeAttribute('aria-valuenow');
+  if (editor) requestAnimationFrame(() => editor.layout());
+}
+
+function wireResizer() {
+  const handle = $('pane-resizer');
+  let drag = null;
+
+  const finish = (event) => {
+    if (!drag) return;
+    drag = null;
+    handle.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+    if (event && handle.hasPointerCapture && handle.hasPointerCapture(event.pointerId)) {
+      handle.releasePointerCapture(event.pointerId);
+    }
+    saveSplit(splitRatio);
+  };
+
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (!current || $('taskcard').classList.contains('folded')) return;
+    const avail = splitAvailable();
+    if (avail <= 0) return;
+    event.preventDefault();
+    drag = { y: event.clientY, startH: $('taskcard').offsetHeight, avail };
+    handle.classList.add('dragging');
+    document.body.classList.add('resizing');
+    handle.setPointerCapture(event.pointerId);
+  });
+
+  handle.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const { minTask, maxTask } = splitBounds(drag.avail);
+    const next = Math.min(maxTask, Math.max(minTask, drag.startH + event.clientY - drag.y));
+    splitRatio = next / drag.avail;
+    applySplit(splitRatio);
+  });
+
+  handle.addEventListener('pointerup', finish);
+  handle.addEventListener('pointercancel', finish);
+  handle.addEventListener('dblclick', resetSplit);
+
+  handle.addEventListener('keydown', (event) => {
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    if (!current || $('taskcard').classList.contains('folded')) return;
+    const avail = splitAvailable();
+    if (avail <= 0) return;
+    const { minTask, maxTask } = splitBounds(avail);
+    const height = $('taskcard').offsetHeight;
+    const next = event.key === 'ArrowUp' ? height - 24
+      : event.key === 'ArrowDown' ? height + 24
+      : event.key === 'Home' ? minTask : maxTask;
+    splitRatio = Math.min(maxTask, Math.max(minTask, next)) / avail;
+    saveSplit(splitRatio);
+    applySplit(splitRatio);
+    event.preventDefault();
+  });
+
+  window.addEventListener('resize', () => clampAndApplySplit());
+  if (splitRatio !== null) clampAndApplySplit();
+}
+
+/* ---------------------------------------------------------- reference */
+
+function renderReference() {
+  const host = $('reference-body');
+  host.textContent = '';
+  for (const group of GROUPS) {
+    const box = el('div', 'ref-group');
+    box.append(el('h3', undefined, `${group.label} · ${group.zh}`));
+    for (const item of ENTRIES.filter(e => e.group === group.id)) {
+      const row = el('div', 'ref-item');
+      const title = el('div', 't');
+      title.append(document.createTextNode(item.title));
+      title.append(el('span', 'zh', item.zh));
+      row.append(title);
+      row.append(el('code', undefined, item.syntax));
+      if (item.note) row.append(el('p', 'note', item.note));
+      box.append(row);
+    }
+    host.append(box);
+  }
+}
+
+function setReference(open) {
+  $('reference').hidden = !open;
+  $('reference-toggle').setAttribute('aria-expanded', String(open));
+  $('reference-toggle').classList.toggle('active', open);
+}
+
+function wireReference() {
+  renderReference();
+  $('reference-toggle').addEventListener('click', () => setReference($('reference').hidden));
+  $('reference-close').addEventListener('click', () => setReference(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('reference').hidden) setReference(false);
+  });
 }
 
 /* ------------------------------------------------------------- actions */
@@ -272,6 +592,7 @@ async function selectTask(id) {
   $('verdict').hidden = true;
   renderResults(null);
   renderDiagnostics([], null);
+  applyTaskFold();
 
   setBusy(true);
   try {
@@ -308,14 +629,23 @@ async function run() {
 async function check() {
   if (!current || busy) return;
   const text = editor.getValue();
+  // A blank editor is not an attempt: an accidental click should not fill the
+  // notebook with entries. Anything the student actually wrote counts.
+  const attempted = text.trim().length > 0;
   store.saveBuffer(bufferKey(current), text);
+  if (!attempted) {
+    renderVerdict({ ok: false, verdict: 'empty', notes: [], kind: current.check });
+    return;
+  }
   setBusy(true);
   try {
     const findings = collectFindings(text, current);
     const rejects = findings.filter(f => f.tier === 'reject');
     if (rejects.length) {
       renderDiagnostics(rejects, null);
-      renderVerdict({ ok: false, notes: rejects.map(r => ({ code: r.code, en: r.en, zh: r.zh })) });
+      renderVerdict({ ok: false, verdict: 'wrong', notes: rejects.map(r => ({ code: r.code, en: r.en, zh: r.zh })), kind: current.check });
+      wrongBook = store.recordWrong(current.id);
+      renderList();
       return;
     }
     const res = await checkAnswer(current, text);
@@ -324,7 +654,7 @@ async function check() {
     if (res.ok) {
       done.add(current.id);
       store.markDone(current.id);
-      wrongBook = store.clearWrong(current.id);
+      wrongBook = store.markCorrected(current.id);
       renderProgress();
     } else {
       wrongBook = store.recordWrong(current.id);
@@ -341,10 +671,11 @@ async function reset() {
   setBusy(true);
   try {
     await seedTask(current);
+    $('verdict').hidden = true;
     renderResults(null);
     renderDiagnostics([], null);
-    $('verdict').hidden = true;
     await renderTree();
+    syncResultFold();
   } finally {
     setBusy(false);
   }
@@ -403,9 +734,16 @@ function wireUi() {
     $('verdict').hidden = true;
     renderList();
     renderProgress();
+    syncResultFold();
   });
-  $('wrong').addEventListener('click', () => {
-    wrongOnly = !wrongOnly;
+  $('tab-all').addEventListener('click', () => {
+    if (!wrongOnly) return;
+    wrongOnly = false;
+    renderList();
+  });
+  $('tab-wrong').addEventListener('click', () => {
+    if (wrongOnly) return;
+    wrongOnly = true;
     renderList();
   });
   $('theme').addEventListener('click', () => {
@@ -464,6 +802,10 @@ async function start() {
 
     wireUi();
     wireFontSize();
+    wireSidebar();
+    wireFolds();
+    wireResizer();
+    wireReference();
     renderProgress();
 
     const firstUnfinished = tasks.find(t => !done.has(t.id)) ?? tasks[0];

@@ -180,5 +180,6 @@ export async function checkAnswer(task, sql) {
     kind,
     notes,
     student: student.grid ?? student.shape ?? student.names,
+    expected: model.grid ?? model.shape ?? model.names,
   };
 }
